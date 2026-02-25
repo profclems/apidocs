@@ -384,6 +384,9 @@ func goTypeToJSONType(goType string) string {
 
 // generateOperationID generates an operation ID from method and path
 func generateOperationID(method, path string) string {
+	// Track if path ends with slash (for differentiation)
+	hasTrailingSlash := strings.HasSuffix(path, "/") && path != "/"
+
 	// Convert /users/{id}/posts to usersIdPosts
 	parts := strings.Split(path, "/")
 	var result strings.Builder
@@ -395,8 +398,9 @@ func generateOperationID(method, path string) string {
 			continue
 		}
 
-		// Remove braces from path params
+		// Remove braces from path params and colons from path params
 		part = strings.Trim(part, "{}")
+		part = strings.TrimPrefix(part, ":")
 
 		// Capitalize first letter
 		if len(part) > 0 {
@@ -407,7 +411,19 @@ func generateOperationID(method, path string) string {
 		}
 	}
 
-	return result.String()
+	opID := result.String()
+
+	// For root path, add "Root" suffix
+	if opID == strings.ToLower(method) {
+		opID += "Root"
+	}
+
+	// Add suffix for paths ending with / to differentiate from non-trailing slash
+	if hasTrailingSlash {
+		opID += "ById"
+	}
+
+	return opID
 }
 
 // handlerToSummary converts handler name to summary

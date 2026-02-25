@@ -1,6 +1,6 @@
 module github.com/bitnob/gospec
 
-go 1.25.4
+go 1.26
 
 require (
 	github.com/inconshreveable/mousetrap v1.1.0 // indirect

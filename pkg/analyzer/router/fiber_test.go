@@ -63,6 +63,9 @@ func TestGenerateOperationID(t *testing.T) {
 		{"POST", "/users", "postUsers"},
 		{"GET", "/users/{id}", "getUsersId"},
 		{"DELETE", "/users/{id}/posts/{postId}", "deleteUsersIdPostsPostId"},
+		{"GET", "/", "getRoot"},
+		{"GET", "/api/agents/", "getApiAgentsById"},
+		{"GET", "/api/agents", "getApiAgents"},
 	}
 
 	for _, tt := range tests {
