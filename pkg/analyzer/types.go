@@ -254,13 +254,13 @@ type AnalysisError struct {
 
 // AnalysisStats contains statistics about the analysis
 type AnalysisStats struct {
-	PackagesAnalyzed int           `json:"packagesAnalyzed"`
-	FilesAnalyzed    int           `json:"filesAnalyzed"`
-	EndpointsFound   int           `json:"endpointsFound"`
-	SchemasGenerated int           `json:"schemasGenerated"`
-	Duration         string        `json:"duration"`
-	CacheHits        int           `json:"cacheHits"`
-	CacheMisses      int           `json:"cacheMisses"`
+	PackagesAnalyzed int    `json:"packagesAnalyzed"`
+	FilesAnalyzed    int    `json:"filesAnalyzed"`
+	EndpointsFound   int    `json:"endpointsFound"`
+	SchemasGenerated int    `json:"schemasGenerated"`
+	Duration         string `json:"duration"`
+	CacheHits        int    `json:"cacheHits"`
+	CacheMisses      int    `json:"cacheMisses"`
 }
 
 // String returns a JSON representation of the result

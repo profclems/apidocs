@@ -39,6 +39,7 @@ func main() {
 
 	// Add commands
 	rootCmd.AddCommand(
+		initCmd(),
 		generateCmd(),
 		docsCmd(),
 		serveCmd(),
@@ -51,6 +52,25 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+}
+
+func initCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "init",
+		Short: "Create a gospec.yaml configuration file",
+		Long:  `Creates a gospec.yaml configuration file with sensible defaults.`,
+		Example: `  gospec init
+  gospec init --title "My API" --version "2.0.0"`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runInit(cmd)
+		},
+	}
+
+	cmd.Flags().String("title", "My API", "API title")
+	cmd.Flags().String("version", "1.0.0", "API version")
+	cmd.Flags().String("description", "", "API description")
+
+	return cmd
 }
 
 func generateCmd() *cobra.Command {
@@ -194,11 +214,11 @@ func migrateCmd() *cobra.Command {
 	var from string
 
 	cmd := &cobra.Command{
-		Use:   "migrate [packages...]",
-		Short: "Migrate from another documentation tool",
-		Long:  `Converts comments from swaggo or other tools to GoSpec format.`,
+		Use:     "migrate [packages...]",
+		Short:   "Migrate from another documentation tool",
+		Long:    `Converts comments from swaggo or other tools to GoSpec format.`,
 		Example: `  gospec migrate --from swaggo ./...`,
-		Args: cobra.MinimumNArgs(1),
+		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runMigrate(from, args)
 		},
@@ -491,6 +511,102 @@ func runMigrate(from string, packages []string) error {
 
 	// TODO: Implement comment migration
 	fmt.Println("\n(Migration not yet implemented)")
+
+	return nil
+}
+
+func runInit(cmd *cobra.Command) error {
+	// Check if config already exists
+	for _, name := range []string{"gospec.yaml", "gospec.yml"} {
+		if _, err := os.Stat(name); err == nil {
+			return fmt.Errorf("%s already exists", name)
+		}
+	}
+
+	title, _ := cmd.Flags().GetString("title")
+	version, _ := cmd.Flags().GetString("version")
+	description, _ := cmd.Flags().GetString("description")
+
+	configTemplate := `# GoSpec Configuration
+# Documentation: https://github.com/bitnob/gospec
+
+version: "1"
+
+# Input packages to analyze
+input:
+  packages:
+    - ./...
+  exclude:
+    - "*_test.go"
+    - "vendor/*"
+    - "mocks/*"
+
+# OpenAPI info section
+info:
+  title: "%s"
+  version: "%s"
+  description: "%s"
+  # contact:
+  #   name: API Support
+  #   email: support@example.com
+  # license:
+  #   name: MIT
+  #   url: https://opensource.org/licenses/MIT
+
+# API servers
+servers:
+  - url: http://localhost:8080
+    description: Development
+  # - url: https://api.example.com
+  #   description: Production
+
+# Security schemes
+security:
+  # bearerAuth:
+  #   type: http
+  #   scheme: bearer
+  #   bearerFormat: JWT
+  # apiKey:
+  #   type: apiKey
+  #   in: header
+  #   name: X-API-Key
+
+# Documentation output settings
+docs:
+  output: ./docs
+  # logo: ./assets/logo.svg
+  # favicon: ./assets/favicon.ico
+  # colors:
+  #   primary: "#6366f1"
+  #   background: "#ffffff"
+  # customCss: ./assets/custom.css
+
+# Code sample configuration
+samples:
+  languages:
+    - curl
+    - go
+    - javascript
+    - python
+
+# Output file paths
+output:
+  openapi: openapi.yaml
+  # postman: postman_collection.json
+  # typescript: types.ts
+`
+
+	content := fmt.Sprintf(configTemplate, title, version, description)
+
+	if err := os.WriteFile("gospec.yaml", []byte(content), 0644); err != nil {
+		return fmt.Errorf("failed to write config file: %w", err)
+	}
+
+	fmt.Println("Created gospec.yaml")
+	fmt.Println("\nNext steps:")
+	fmt.Println("  1. Edit gospec.yaml to configure your API")
+	fmt.Println("  2. Run 'gospec generate ./...' to generate OpenAPI spec")
+	fmt.Println("  3. Run 'gospec docs ./...' to generate documentation")
 
 	return nil
 }

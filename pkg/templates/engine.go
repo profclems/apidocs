@@ -35,14 +35,15 @@ func NewEngine(cfg *config.Config, s *spec.OpenAPI) *Engine {
 
 // TemplateData holds all data passed to the template
 type TemplateData struct {
-	Title       string
-	Description string
-	Version     string
-	Servers     []spec.Server
-	Groups      []EndpointGroup
-	Schemas     map[string]*spec.Schema
-	SpecJSON    template.JS
-	Logo        string
+	Title        string
+	Description  string
+	Version      string
+	BaseURL      string
+	Servers      []spec.Server
+	Groups       []EndpointGroup
+	Schemas      map[string]*spec.Schema
+	SpecJSON     template.JS
+	Logo         string
 	PrimaryColor string
 }
 
@@ -93,8 +94,8 @@ func (e *Engine) Generate(w io.Writer) error {
 	}
 
 	tmpl, err := template.New("docs").Funcs(template.FuncMap{
-		"methodColor": methodColor,
-		"lower":       strings.ToLower,
+		"methodColor":  methodColor,
+		"lower":        strings.ToLower,
 		"schemaToJSON": schemaToJSON,
 		"hasContent": func(r ResponseView) bool {
 			return r.Schema != nil
@@ -127,10 +128,17 @@ func (e *Engine) GenerateToFile(path string) error {
 
 // buildTemplateData converts the OpenAPI spec to template data
 func (e *Engine) buildTemplateData() TemplateData {
+	// Determine base URL from servers
+	baseURL := "http://localhost:8080"
+	if len(e.spec.Servers) > 0 {
+		baseURL = strings.TrimSuffix(e.spec.Servers[0].URL, "/")
+	}
+
 	data := TemplateData{
 		Title:        e.spec.Info.Title,
 		Description:  e.spec.Info.Description,
 		Version:      e.spec.Info.Version,
+		BaseURL:      baseURL,
 		Servers:      e.spec.Servers,
 		Schemas:      e.spec.Components.Schemas,
 		PrimaryColor: "#6366f1", // Default indigo

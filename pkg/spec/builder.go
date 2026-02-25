@@ -312,12 +312,28 @@ func (b *Builder) endpointToOperation(ep analyzer.Endpoint) *Operation {
 		Responses:   make(map[string]Response),
 	}
 
-	// Convert parameters
+	// Convert parameters (filter out "body" params - those become requestBody in OpenAPI 3.x)
 	for _, p := range ep.Parameters {
+		if p.In == "body" {
+			// Convert body parameter to requestBody
+			if op.RequestBody == nil {
+				op.RequestBody = &RequestBody{
+					Required:    p.Required,
+					Description: p.Description,
+					Content:     make(map[string]MediaType),
+				}
+				if p.Schema != nil {
+					op.RequestBody.Content["application/json"] = MediaType{
+						Schema: b.convertSchema(p.Schema),
+					}
+				}
+			}
+			continue
+		}
 		op.Parameters = append(op.Parameters, b.convertParameter(p))
 	}
 
-	// Convert request body
+	// Convert request body from endpoint (takes precedence over body params)
 	if ep.RequestBody != nil {
 		op.RequestBody = b.convertRequestBody(ep.RequestBody)
 	}

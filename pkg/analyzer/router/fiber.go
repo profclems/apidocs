@@ -400,15 +400,29 @@ func convertFiberPath(path string) string {
 }
 
 // extractStringLiteral extracts string value from ast expression
+// Returns empty string for non-string literals
 func extractStringLiteral(expr ast.Expr) string {
 	switch e := expr.(type) {
 	case *ast.BasicLit:
 		if e.Kind == token.STRING {
 			// Remove quotes
-			return strings.Trim(e.Value, `"'` + "`")
+			return strings.Trim(e.Value, `"'`+"`")
 		}
 	}
 	return ""
+}
+
+// extractStringLiteralOrEmpty extracts string value including empty strings
+// Returns the string value and true if it's a valid string literal
+func extractStringLiteralOrEmpty(expr ast.Expr) (string, bool) {
+	switch e := expr.(type) {
+	case *ast.BasicLit:
+		if e.Kind == token.STRING {
+			// Remove quotes
+			return strings.Trim(e.Value, `"'`+"`"), true
+		}
+	}
+	return "", false
 }
 
 // extractCommentsToEndpoint parses doc comments into endpoint

@@ -37,10 +37,19 @@ func (d *ChiDetector) Extract(pkg *packages.Package, fset *token.FileSet) ([]ana
 	var endpoints []analyzer.Endpoint
 
 	for _, file := range pkg.Syntax {
+		// Track which nodes we've already processed to avoid duplicates
+		processed := make(map[token.Pos]bool)
+
+		// Find the main function or setup function to start tracking routes
 		ast.Inspect(file, func(n ast.Node) bool {
 			call, ok := n.(*ast.CallExpr)
 			if !ok {
 				return true
+			}
+
+			// Skip already processed nodes
+			if processed[call.Pos()] {
+				return false
 			}
 
 			sel, ok := call.Fun.(*ast.SelectorExpr)
@@ -48,12 +57,21 @@ func (d *ChiDetector) Extract(pkg *packages.Package, fset *token.FileSet) ([]ana
 				return true
 			}
 
+			// Check for r.Route() or r.Group() calls at top level
+			if sel.Sel.Name == "Route" || sel.Sel.Name == "Group" {
+				eps := d.extractRouteGroupWithTracking(pkg, fset, call, "", file, processed)
+				endpoints = append(endpoints, eps...)
+				return false // Don't recurse into this call, we've handled it
+			}
+
+			// Check for direct HTTP method calls (not inside a Route/Group)
 			method := chiMethodFromSelector(sel.Sel.Name)
 			if method == "" {
 				return true
 			}
 
-			ep := d.extractEndpoint(pkg, fset, call, method, file)
+			processed[call.Pos()] = true
+			ep := d.extractEndpoint(pkg, fset, call, method, "", file)
 			if ep != nil {
 				endpoints = append(endpoints, *ep)
 			}
@@ -65,27 +83,113 @@ func (d *ChiDetector) Extract(pkg *packages.Package, fset *token.FileSet) ([]ana
 	return endpoints, nil
 }
 
+// extractRouteGroupWithTracking extracts endpoints from a r.Route() or r.Group() call and tracks processed nodes
+func (d *ChiDetector) extractRouteGroupWithTracking(pkg *packages.Package, fset *token.FileSet, call *ast.CallExpr, prefix string, file *ast.File, processed map[token.Pos]bool) []analyzer.Endpoint {
+	var endpoints []analyzer.Endpoint
+
+	// Mark this call as processed
+	processed[call.Pos()] = true
+
+	// Get the path prefix for Route() or empty for Group()
+	var groupPrefix string
+	var funcArg ast.Expr
+
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return nil
+	}
+
+	if sel.Sel.Name == "Route" {
+		// r.Route("/path", func(r chi.Router) { ... })
+		if len(call.Args) < 2 {
+			return nil
+		}
+		groupPrefix = extractStringLiteral(call.Args[0])
+		funcArg = call.Args[1]
+	} else if sel.Sel.Name == "Group" {
+		// r.Group(func(r chi.Router) { ... })
+		if len(call.Args) < 1 {
+			return nil
+		}
+		groupPrefix = ""
+		funcArg = call.Args[0]
+	}
+
+	// Combine with parent prefix
+	fullPrefix := joinPaths(prefix, groupPrefix)
+
+	// Get the function literal
+	funcLit, ok := funcArg.(*ast.FuncLit)
+	if !ok {
+		return nil
+	}
+
+	// Inspect the function body for nested routes and endpoints
+	ast.Inspect(funcLit.Body, func(n ast.Node) bool {
+		innerCall, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+
+		// Skip already processed
+		if processed[innerCall.Pos()] {
+			return false
+		}
+
+		innerSel, ok := innerCall.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+
+		// Check for nested Route() or Group() calls
+		if innerSel.Sel.Name == "Route" || innerSel.Sel.Name == "Group" {
+			eps := d.extractRouteGroupWithTracking(pkg, fset, innerCall, fullPrefix, file, processed)
+			endpoints = append(endpoints, eps...)
+			return false // Don't recurse further into this call
+		}
+
+		// Check for HTTP method calls
+		method := chiMethodFromSelector(innerSel.Sel.Name)
+		if method == "" {
+			return true
+		}
+
+		processed[innerCall.Pos()] = true
+		ep := d.extractEndpoint(pkg, fset, innerCall, method, fullPrefix, file)
+		if ep != nil {
+			endpoints = append(endpoints, *ep)
+		}
+
+		return true
+	})
+
+	return endpoints
+}
+
 // extractEndpoint extracts endpoint info from a Chi route registration
-func (d *ChiDetector) extractEndpoint(pkg *packages.Package, fset *token.FileSet, call *ast.CallExpr, method string, file *ast.File) *analyzer.Endpoint {
+func (d *ChiDetector) extractEndpoint(pkg *packages.Package, fset *token.FileSet, call *ast.CallExpr, method, prefix string, file *ast.File) *analyzer.Endpoint {
 	if len(call.Args) < 2 {
 		return nil
 	}
 
 	// First arg is the path
-	path := extractStringLiteral(call.Args[0])
-	if path == "" {
+	routePath := extractStringLiteral(call.Args[0])
+	if routePath == "" {
 		return nil
 	}
 
 	// Convert Chi path params ({id}) - Chi already uses OpenAPI format
 	// but also supports {id:regex} which we need to clean up
-	path = convertChiPath(path)
+	routePath = convertChiPath(routePath)
+
+	// Combine with prefix
+	fullPath := joinPaths(prefix, routePath)
 
 	pos := fset.Position(call.Pos())
 
 	ep := &analyzer.Endpoint{
 		Method:    method,
-		Path:      path,
+		Path:      fullPath,
 		Package:   pkg.PkgPath,
 		File:      pos.Filename,
 		Line:      pos.Line,
@@ -175,37 +279,71 @@ func chiMethodFromSelector(name string) string {
 	}
 }
 
+// joinPaths joins path segments preserving the leading slash
+func joinPaths(base, elem string) string {
+	// Handle empty base
+	if base == "" || base == "/" {
+		if elem == "" || elem == "/" {
+			return "/"
+		}
+		if strings.HasPrefix(elem, "/") {
+			return elem
+		}
+		return "/" + elem
+	}
+
+	// Ensure base has leading slash
+	if !strings.HasPrefix(base, "/") {
+		base = "/" + base
+	}
+
+	// Handle empty element
+	if elem == "" || elem == "/" {
+		return base
+	}
+
+	// Remove leading slash from elem for join
+	if strings.HasPrefix(elem, "/") {
+		elem = elem[1:]
+	}
+
+	// Remove trailing slash from base
+	base = strings.TrimSuffix(base, "/")
+
+	return base + "/" + elem
+}
+
 // convertChiPath cleans up Chi path params
-func convertChiPath(path string) string {
+func convertChiPath(p string) string {
 	// Chi uses {param} and {param:regex}
 	// We need to remove the :regex part
 	result := strings.Builder{}
 	i := 0
 
-	for i < len(path) {
-		if path[i] == '{' {
+	for i < len(p) {
+		if p[i] == '{' {
 			result.WriteByte('{')
 			i++
 
 			// Read param name until } or :
-			for i < len(path) && path[i] != '}' && path[i] != ':' {
-				result.WriteByte(path[i])
+			for i < len(p) && p[i] != '}' && p[i] != ':' {
+				result.WriteByte(p[i])
 				i++
 			}
 
 			// Skip regex if present
-			if i < len(path) && path[i] == ':' {
-				for i < len(path) && path[i] != '}' {
+			if i < len(p) && p[i] == ':' {
+				for i < len(p) && p[i] != '}' {
 					i++
 				}
 			}
 
-			if i < len(path) && path[i] == '}' {
+			if i < len(p) && p[i] == '}' {
 				result.WriteByte('}')
 				i++
 			}
 		} else {
-			result.WriteByte(path[i])
+			result.WriteByte(p[i])
 			i++
 		}
 	}

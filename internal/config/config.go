@@ -97,9 +97,9 @@ type ColorsConfig struct {
 
 // PortalConfig configures developer portal generation
 type PortalConfig struct {
-	Enabled   bool          `yaml:"enabled"`
-	Output    string        `yaml:"output"`
-	Guides    []GuideConfig `yaml:"guides"`
+	Enabled   bool            `yaml:"enabled"`
+	Output    string          `yaml:"output"`
+	Guides    []GuideConfig   `yaml:"guides"`
 	Changelog ChangelogConfig `yaml:"changelog"`
 }
 

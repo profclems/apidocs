@@ -9,37 +9,37 @@ import (
 
 // PostmanCollection represents a Postman Collection v2.1
 type PostmanCollection struct {
-	Info  PostmanInfo   `json:"info"`
-	Item  []PostmanItem `json:"item"`
-	Auth  *PostmanAuth  `json:"auth,omitempty"`
-	Event []PostmanEvent `json:"event,omitempty"`
+	Info     PostmanInfo       `json:"info"`
+	Item     []PostmanItem     `json:"item"`
+	Auth     *PostmanAuth      `json:"auth,omitempty"`
+	Event    []PostmanEvent    `json:"event,omitempty"`
 	Variable []PostmanVariable `json:"variable,omitempty"`
 }
 
 // PostmanInfo contains collection metadata
 type PostmanInfo struct {
-	PostmanID string `json:"_postman_id,omitempty"`
-	Name      string `json:"name"`
+	PostmanID   string `json:"_postman_id,omitempty"`
+	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
-	Schema    string `json:"schema"`
+	Schema      string `json:"schema"`
 }
 
 // PostmanItem represents a request or folder
 type PostmanItem struct {
-	Name        string         `json:"name"`
-	Description string         `json:"description,omitempty"`
-	Item        []PostmanItem  `json:"item,omitempty"`
-	Request     *PostmanRequest `json:"request,omitempty"`
+	Name        string            `json:"name"`
+	Description string            `json:"description,omitempty"`
+	Item        []PostmanItem     `json:"item,omitempty"`
+	Request     *PostmanRequest   `json:"request,omitempty"`
 	Response    []PostmanResponse `json:"response,omitempty"`
 }
 
 // PostmanRequest represents an HTTP request
 type PostmanRequest struct {
-	Method      string           `json:"method"`
-	Header      []PostmanHeader  `json:"header,omitempty"`
-	Body        *PostmanBody     `json:"body,omitempty"`
-	URL         PostmanURL       `json:"url"`
-	Description string           `json:"description,omitempty"`
+	Method      string          `json:"method"`
+	Header      []PostmanHeader `json:"header,omitempty"`
+	Body        *PostmanBody    `json:"body,omitempty"`
+	URL         PostmanURL      `json:"url"`
+	Description string          `json:"description,omitempty"`
 }
 
 // PostmanHeader represents a request header
@@ -53,8 +53,8 @@ type PostmanHeader struct {
 
 // PostmanBody represents a request body
 type PostmanBody struct {
-	Mode    string `json:"mode"`
-	Raw     string `json:"raw,omitempty"`
+	Mode    string              `json:"mode"`
+	Raw     string              `json:"raw,omitempty"`
 	Options *PostmanBodyOptions `json:"options,omitempty"`
 }
 
@@ -70,12 +70,12 @@ type PostmanRawOptions struct {
 
 // PostmanURL represents a request URL
 type PostmanURL struct {
-	Raw      string           `json:"raw"`
-	Protocol string           `json:"protocol,omitempty"`
-	Host     []string         `json:"host,omitempty"`
-	Port     string           `json:"port,omitempty"`
-	Path     []string         `json:"path,omitempty"`
-	Query    []PostmanQuery   `json:"query,omitempty"`
+	Raw      string            `json:"raw"`
+	Protocol string            `json:"protocol,omitempty"`
+	Host     []string          `json:"host,omitempty"`
+	Port     string            `json:"port,omitempty"`
+	Path     []string          `json:"path,omitempty"`
+	Query    []PostmanQuery    `json:"query,omitempty"`
 	Variable []PostmanVariable `json:"variable,omitempty"`
 }
 
@@ -105,7 +105,7 @@ type PostmanResponse struct {
 
 // PostmanAuth represents authentication
 type PostmanAuth struct {
-	Type   string           `json:"type"`
+	Type   string            `json:"type"`
 	Bearer []PostmanVariable `json:"bearer,omitempty"`
 	APIKey []PostmanVariable `json:"apikey,omitempty"`
 }
