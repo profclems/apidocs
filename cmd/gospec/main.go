@@ -14,6 +14,8 @@ import (
 	"github.com/bitnob/gospec/pkg/analyzer"
 	"github.com/bitnob/gospec/pkg/analyzer/router"
 	"github.com/bitnob/gospec/pkg/export"
+	"github.com/bitnob/gospec/pkg/migrate"
+	"github.com/bitnob/gospec/pkg/portal"
 	"github.com/bitnob/gospec/pkg/spec"
 	"github.com/bitnob/gospec/pkg/templates"
 	"github.com/spf13/cobra"
@@ -42,6 +44,7 @@ func main() {
 		initCmd(),
 		generateCmd(),
 		docsCmd(),
+		portalCmd(),
 		serveCmd(),
 		validateCmd(),
 		exportCmd(),
@@ -137,6 +140,36 @@ func docsCmd() *cobra.Command {
 
 	cmd.Flags().StringVarP(&output, "output", "o", "./docs", "output directory")
 	cmd.Flags().StringVar(&theme, "theme", "scalar", "UI theme (swagger, scalar, redoc, minimal)")
+
+	return cmd
+}
+
+func portalCmd() *cobra.Command {
+	var output string
+
+	cmd := &cobra.Command{
+		Use:   "portal [packages...]",
+		Short: "Generate a multi-page developer portal",
+		Long:  `Generates a complete developer documentation portal with guides, changelog, and API reference.`,
+		Example: `  gospec portal ./... -o ./portal
+  gospec portal ./cmd/api/... --config gospec.yaml`,
+		Args: cobra.MinimumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := config.Load(cmd.Flag("config").Value.String())
+			if err != nil {
+				return fmt.Errorf("failed to load config: %w", err)
+			}
+
+			if output != "" {
+				cfg.Portal.Output = output
+			}
+
+			verbose, _ := cmd.Flags().GetBool("verbose")
+			return runPortal(cfg, args, verbose)
+		},
+	}
+
+	cmd.Flags().StringVarP(&output, "output", "o", "./portal", "output directory")
 
 	return cmd
 }
@@ -393,6 +426,100 @@ func runDocs(cfg *config.Config, packages []string, verbose bool) error {
 	return nil
 }
 
+func runPortal(cfg *config.Config, packages []string, verbose bool) error {
+	start := time.Now()
+
+	fmt.Printf("Analyzing packages: %v\n", packages)
+
+	// Get working directory
+	wd, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("failed to get working directory: %w", err)
+	}
+
+	// Create analyzer
+	a := analyzer.New(analyzer.AnalyzerOptions{
+		Patterns: packages,
+		Dir:      wd,
+		UseCache: true,
+		CacheDir: filepath.Join(wd, ".gospec-cache"),
+		Verbose:  verbose,
+	})
+
+	// Register router detectors
+	a.RegisterRouter(router.NewFiberDetector())
+	a.RegisterRouter(router.NewGinDetector())
+	a.RegisterRouter(router.NewEchoDetector())
+	a.RegisterRouter(router.NewChiDetector())
+	a.RegisterRouter(router.NewNetHTTPDetector())
+
+	// Run analysis
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	result, err := a.Analyze(ctx)
+	if err != nil {
+		return fmt.Errorf("analysis failed: %w", err)
+	}
+
+	// Build OpenAPI spec
+	builder := spec.NewBuilder(cfg, result)
+	doc := builder.Build()
+
+	// Generate portal
+	fmt.Printf("\nGenerating developer portal...\n")
+
+	gen := portal.NewGenerator(cfg, doc)
+
+	// Determine output path
+	outputDir := cfg.Portal.Output
+	if outputDir == "" {
+		outputDir = "./portal"
+	}
+
+	// Convert config guides to portal guides
+	var guides []portal.GuideConfig
+	for i, g := range cfg.Portal.Guides {
+		guides = append(guides, portal.GuideConfig{
+			Title: g.Title,
+			Path:  g.Path,
+			Order: i,
+		})
+	}
+
+	portalCfg := portal.PortalConfig{
+		OutputDir:        outputDir,
+		Guides:           guides,
+		ChangelogEnabled: cfg.Portal.Changelog.Enabled,
+		ChangelogSource:  cfg.Portal.Changelog.Source,
+		Logo:             cfg.Docs.Logo,
+		Favicon:          cfg.Docs.Favicon,
+		CustomCSS:        cfg.Docs.CustomCSS,
+		PrimaryColor:     cfg.Docs.Colors.Primary,
+		Title:            cfg.Info.Title,
+	}
+
+	if err := gen.Generate(portalCfg); err != nil {
+		return fmt.Errorf("failed to generate portal: %w", err)
+	}
+
+	// Print summary
+	fmt.Printf("\nGenerated developer portal:\n")
+	fmt.Printf("  %s/index.html\n", outputDir)
+	fmt.Printf("  %s/reference.html\n", outputDir)
+	if len(guides) > 0 {
+		fmt.Printf("  %s/guides/ (%d guides)\n", outputDir, len(guides))
+	}
+	if cfg.Portal.Changelog.Enabled {
+		fmt.Printf("  %s/changelog.html\n", outputDir)
+	}
+	fmt.Printf("\n  Endpoints: %d\n", result.Stats.EndpointsFound)
+	fmt.Printf("  Schemas: %d\n", result.Stats.SchemasGenerated)
+	fmt.Printf("  Duration: %s\n", time.Since(start).Round(time.Millisecond))
+
+	return nil
+}
+
 func runServe(cfg *config.Config, packages []string, port int, hotReload bool) error {
 	fmt.Printf("Starting development server...\n")
 
@@ -507,12 +634,45 @@ func runExport(specFile, format, output string) error {
 
 func runMigrate(from string, packages []string) error {
 	fmt.Printf("Migrating from %s...\n", from)
-	fmt.Printf("  Packages: %v\n", packages)
 
-	// TODO: Implement comment migration
-	fmt.Println("\n(Migration not yet implemented)")
+	// Get working directory
+	wd, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("failed to get working directory: %w", err)
+	}
 
-	return nil
+	switch strings.ToLower(from) {
+	case "swaggo", "swag":
+		migrator := migrate.NewSwaggoMigrator(wd)
+		report, err := migrator.Migrate()
+		if err != nil {
+			return fmt.Errorf("migration failed: %w", err)
+		}
+
+		// Print report
+		fmt.Println()
+		fmt.Println(migrator.GenerateReport())
+
+		// Write config file
+		configPath := "gospec.yaml"
+		if _, err := os.Stat(configPath); err == nil {
+			fmt.Printf("Warning: %s already exists. Generated config saved to gospec.migrated.yaml\n", configPath)
+			configPath = "gospec.migrated.yaml"
+		}
+
+		if err := os.WriteFile(configPath, []byte(report.GeneratedConfig), 0644); err != nil {
+			return fmt.Errorf("failed to write config: %w", err)
+		}
+
+		fmt.Printf("\nGenerated configuration: %s\n", configPath)
+		fmt.Println("\nNote: GoSpec supports swaggo annotations directly.")
+		fmt.Println("Your existing @param, @success, etc. comments will work without changes.")
+
+		return nil
+
+	default:
+		return fmt.Errorf("unsupported migration source: %s (supported: swaggo)", from)
+	}
 }
 
 func runInit(cmd *cobra.Command) error {

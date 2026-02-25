@@ -1,0 +1,135 @@
+{{define "reference"}}
+{{template "base" .}}
+{{end}}
+
+{{define "content"}}
+<div class="page-header">
+    <h1 class="page-title">API Reference</h1>
+    <p class="page-description">Complete API documentation with request/response schemas.</p>
+</div>
+
+<!-- Search -->
+<div style="margin-bottom: 2rem;">
+    <input type="text" id="endpoint-search" placeholder="Search endpoints..."
+           style="width: 100%; max-width: 400px; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 0.5rem; font-size: 1rem;">
+</div>
+
+<!-- Endpoint groups -->
+{{range .Endpoints}}
+<section class="endpoint-group" style="margin-bottom: 3rem;">
+    <h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 1rem; text-transform: capitalize; display: flex; align-items: center; gap: 0.5rem;">
+        <span style="width: 8px; height: 8px; background: var(--primary); border-radius: 50%;"></span>
+        {{.Name}}
+    </h2>
+    {{if .Description}}
+    <p style="color: var(--text-secondary); margin-bottom: 1rem;">{{.Description}}</p>
+    {{end}}
+
+    {{range .Endpoints}}
+    <div class="endpoint-detail card" data-method="{{.Method}}" data-path="{{.Path}}" data-summary="{{.Summary}}">
+        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+            <span class="method-badge method-{{lower .Method}}">{{.Method}}</span>
+            <code style="font-size: 1rem;">{{.Path}}</code>
+            {{if .Deprecated}}
+            <span style="font-size: 0.75rem; background: #fee2e2; color: #991b1b; padding: 0.125rem 0.5rem; border-radius: 9999px;">Deprecated</span>
+            {{end}}
+        </div>
+
+        {{if .Summary}}
+        <h4 style="font-weight: 600; margin-bottom: 0.5rem;">{{.Summary}}</h4>
+        {{end}}
+
+        {{if .Description}}
+        <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.875rem;">{{.Description}}</p>
+        {{end}}
+
+        <!-- Parameters -->
+        {{if .Parameters}}
+        <div style="margin-bottom: 1.5rem;">
+            <h5 style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-secondary);">Parameters</h5>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>In</th>
+                        <th>Type</th>
+                        <th>Required</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {{range .Parameters}}
+                    <tr>
+                        <td><code>{{.Name}}</code></td>
+                        <td>{{.In}}</td>
+                        <td>{{if .Schema}}{{.Schema.Type}}{{else}}string{{end}}</td>
+                        <td>{{if .Required}}Yes{{else}}No{{end}}</td>
+                        <td>{{.Description}}</td>
+                    </tr>
+                {{end}}
+                </tbody>
+            </table>
+        </div>
+        {{end}}
+
+        <!-- Request Body -->
+        {{if .RequestBody}}
+        <div style="margin-bottom: 1.5rem;">
+            <h5 style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-secondary);">Request Body</h5>
+            {{if .RequestBody.Description}}
+            <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.5rem;">{{.RequestBody.Description}}</p>
+            {{end}}
+            {{range $ct, $media := .RequestBody.Content}}
+            <div style="background: var(--bg-secondary); padding: 0.5rem; border-radius: 0.25rem; margin-bottom: 0.5rem;">
+                <code style="font-size: 0.75rem;">{{$ct}}</code>
+            </div>
+            {{if $media.Schema}}
+            <pre><code>{{schemaJSON $media.Schema}}</code></pre>
+            {{end}}
+            {{end}}
+        </div>
+        {{end}}
+
+        <!-- Responses -->
+        {{if .Responses}}
+        <div>
+            <h5 style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-secondary);">Responses</h5>
+            {{range $code, $resp := .Responses}}
+            <div style="margin-bottom: 1rem; padding: 1rem; background: var(--bg-secondary); border-radius: 0.5rem;">
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <span style="font-weight: 600; {{if hasPrefix $code "2"}}color: #16a34a;{{else if hasPrefix $code "4"}}color: #dc2626;{{else if hasPrefix $code "5"}}color: #ea580c;{{end}}">
+                        {{$code}}
+                    </span>
+                    <span style="color: var(--text-secondary);">{{$resp.Description}}</span>
+                </div>
+                {{range $ct, $media := $resp.Content}}
+                {{if $media.Schema}}
+                <pre style="margin-top: 0.5rem;"><code>{{schemaJSON $media.Schema}}</code></pre>
+                {{end}}
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+        {{end}}
+    </div>
+    {{end}}
+</section>
+{{end}}
+
+<script>
+document.getElementById('endpoint-search').addEventListener('input', function(e) {
+    const query = e.target.value.toLowerCase();
+    document.querySelectorAll('.endpoint-detail').forEach(function(el) {
+        const method = el.dataset.method.toLowerCase();
+        const path = el.dataset.path.toLowerCase();
+        const summary = (el.dataset.summary || '').toLowerCase();
+
+        if (method.includes(query) || path.includes(query) || summary.includes(query)) {
+            el.style.display = '';
+        } else {
+            el.style.display = 'none';
+        }
+    });
+});
+</script>
+{{end}}

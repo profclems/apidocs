@@ -1,0 +1,76 @@
+{{define "guide"}}
+{{template "base" .}}
+{{end}}
+
+{{define "content"}}
+<article class="guide-content" style="max-width: 800px;">
+    {{.Content}}
+</article>
+
+<style>
+    .guide-content h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 1rem;
+        padding-bottom: 0.5rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .guide-content h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-top: 2rem;
+        margin-bottom: 1rem;
+    }
+
+    .guide-content h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        margin-top: 1.5rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .guide-content p {
+        margin-bottom: 1rem;
+        line-height: 1.7;
+    }
+
+    .guide-content ul, .guide-content ol {
+        margin-bottom: 1rem;
+        padding-left: 1.5rem;
+    }
+
+    .guide-content li {
+        margin-bottom: 0.5rem;
+    }
+
+    .guide-content code {
+        background: var(--bg-secondary);
+        padding: 0.125rem 0.375rem;
+        border-radius: 0.25rem;
+        font-size: 0.875em;
+    }
+
+    .guide-content pre code {
+        background: transparent;
+        padding: 0;
+    }
+
+    .guide-content blockquote {
+        border-left: 4px solid var(--primary);
+        padding-left: 1rem;
+        margin: 1rem 0;
+        color: var(--text-secondary);
+    }
+
+    .guide-content a {
+        color: var(--primary);
+    }
+
+    .guide-content img {
+        max-width: 100%;
+        border-radius: 0.5rem;
+        margin: 1rem 0;
+    }
+</style>
+{{end}}

@@ -10,8 +10,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bitnob/gospec/pkg/comments"
 	"golang.org/x/tools/go/packages"
 )
+
+// Global comment parser instance
+var commentParser = comments.NewParser()
 
 // Analyzer extracts API information from Go source code
 type Analyzer struct {
@@ -357,20 +361,71 @@ func (a *Analyzer) extractFromHandler(pkg *packages.Package, file *ast.File, fn 
 
 // parseComments extracts endpoint info from doc comments
 func (a *Analyzer) parseComments(ep *Endpoint, doc *ast.CommentGroup) {
+	// Collect all comment lines
+	var lines []string
 	for _, comment := range doc.List {
 		text := strings.TrimPrefix(comment.Text, "//")
 		text = strings.TrimPrefix(text, "/*")
 		text = strings.TrimSuffix(text, "*/")
 		text = strings.TrimSpace(text)
+		lines = append(lines, text)
+	}
 
-		// Parse swaggo-style annotations
-		if strings.HasPrefix(text, "@") {
-			a.parseSwaggoAnnotation(ep, text)
-			continue
+	// Use the new parser
+	parsed := commentParser.Parse(lines)
+
+	// Apply parsed values to endpoint
+	if parsed.Summary != "" {
+		ep.Summary = parsed.Summary
+	}
+	if parsed.Description != "" {
+		ep.Description = parsed.Description
+	}
+	if parsed.Method != "" {
+		ep.Method = parsed.Method
+	}
+	if parsed.Path != "" {
+		ep.Path = parsed.Path
+	}
+	if len(parsed.Tags) > 0 {
+		ep.Tags = parsed.Tags
+	}
+	if parsed.OperationID != "" {
+		ep.OperationID = parsed.OperationID
+	}
+	if parsed.Deprecated {
+		ep.Deprecated = true
+	}
+
+	// Convert parsed parameters
+	for _, p := range parsed.Parameters {
+		param := Parameter{
+			Name:        p.Name,
+			In:          p.In,
+			Description: p.Description,
+			Required:    p.Required,
+			Schema:      &Schema{Type: goTypeToJSONType(p.Type)},
 		}
+		if p.Example != "" {
+			param.Example = p.Example
+		}
+		ep.Parameters = append(ep.Parameters, param)
+	}
 
-		// Parse natural language patterns
-		a.parseNaturalComment(ep, text)
+	// Convert parsed responses
+	for _, r := range parsed.Responses {
+		if ep.Responses == nil {
+			ep.Responses = make(map[int]Response)
+		}
+		ep.Responses[r.Status] = Response{
+			Description: r.Description,
+			Content:     make(map[string]MediaType),
+		}
+	}
+
+	// Convert security requirements
+	for _, sec := range parsed.Security {
+		ep.Security = append(ep.Security, SecurityRequirement{sec: []string{}})
 	}
 }
 

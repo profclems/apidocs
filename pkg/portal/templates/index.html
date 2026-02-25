@@ -1,0 +1,67 @@
+{{define "index"}}
+{{template "base" .}}
+{{end}}
+
+{{define "content"}}
+<div class="page-header">
+    <h1 class="page-title">{{.Title}}</h1>
+    {{if .Description}}
+    <p class="page-description">{{.Description}}</p>
+    {{end}}
+</div>
+
+<div class="grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+    <div class="card">
+        <h3 class="card-title">Quick Start</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Get started with our API in minutes.</p>
+        <a href="/reference.html" style="color: var(--primary); text-decoration: none; font-weight: 500;">
+            View API Reference &rarr;
+        </a>
+    </div>
+
+    {{if .Guides}}
+    <div class="card">
+        <h3 class="card-title">Guides</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Learn how to integrate with step-by-step tutorials.</p>
+        <a href="/guides/{{(index .Guides 0).Slug}}.html" style="color: var(--primary); text-decoration: none; font-weight: 500;">
+            Read Guides &rarr;
+        </a>
+    </div>
+    {{end}}
+
+    <div class="card">
+        <h3 class="card-title">Downloads</h3>
+        <p style="color: var(--text-secondary); margin-bottom: 1rem;">Download the OpenAPI specification.</p>
+        <div style="display: flex; gap: 1rem;">
+            <a href="/openapi.yaml" style="color: var(--primary); text-decoration: none; font-weight: 500;">YAML</a>
+            <a href="/openapi.json" style="color: var(--primary); text-decoration: none; font-weight: 500;">JSON</a>
+        </div>
+    </div>
+</div>
+
+<h2 style="font-size: 1.5rem; font-weight: 600; margin-bottom: 1rem;">API Endpoints</h2>
+
+{{range .Endpoints}}
+<div style="margin-bottom: 2rem;">
+    <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.75rem; color: var(--text-secondary); text-transform: capitalize;">
+        {{.Name}}
+    </h3>
+    {{if .Description}}
+    <p style="color: var(--text-secondary); margin-bottom: 0.75rem; font-size: 0.875rem;">{{.Description}}</p>
+    {{end}}
+
+    {{range .Endpoints}}
+    <div class="endpoint-item">
+        <span class="method-badge method-{{lower .Method}}">{{.Method}}</span>
+        <span class="endpoint-path">{{.Path}}</span>
+        {{if .Summary}}
+        <span class="endpoint-summary">{{.Summary}}</span>
+        {{end}}
+        {{if .Deprecated}}
+        <span style="font-size: 0.75rem; color: #dc2626; margin-left: auto;">Deprecated</span>
+        {{end}}
+    </div>
+    {{end}}
+</div>
+{{end}}
+{{end}}
