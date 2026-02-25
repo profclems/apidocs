@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,7 @@ import (
 	"github.com/bitnob/gospec/pkg/analyzer"
 	"github.com/bitnob/gospec/pkg/analyzer/router"
 	"github.com/bitnob/gospec/pkg/spec"
+	"github.com/bitnob/gospec/pkg/templates"
 	"github.com/spf13/cobra"
 )
 
@@ -204,6 +206,8 @@ func runGenerate(cfg *config.Config, packages []string, verbose bool) error {
 	// Register router detectors
 	a.RegisterRouter(router.NewFiberDetector())
 	a.RegisterRouter(router.NewGinDetector())
+	a.RegisterRouter(router.NewEchoDetector())
+	a.RegisterRouter(router.NewChiDetector())
 	a.RegisterRouter(router.NewNetHTTPDetector())
 
 	// Run analysis
@@ -264,31 +268,110 @@ func runGenerate(cfg *config.Config, packages []string, verbose bool) error {
 }
 
 func runDocs(cfg *config.Config, packages []string, verbose bool) error {
-	// First generate the spec
-	if err := runGenerate(cfg, packages, verbose); err != nil {
-		return err
+	start := time.Now()
+
+	fmt.Printf("Analyzing packages: %v\n", packages)
+
+	// Get working directory
+	wd, err := os.Getwd()
+	if err != nil {
+		return fmt.Errorf("failed to get working directory: %w", err)
 	}
 
-	fmt.Printf("\nGenerating documentation...\n")
-	fmt.Printf("  Theme: %s\n", cfg.Docs.Theme)
-	fmt.Printf("  Output: %s\n", cfg.Docs.Output)
+	// Create analyzer
+	a := analyzer.New(analyzer.AnalyzerOptions{
+		Patterns: packages,
+		Dir:      wd,
+		UseCache: true,
+		CacheDir: filepath.Join(wd, ".gospec-cache"),
+		Verbose:  verbose,
+	})
 
-	// TODO: Implement theme rendering
-	fmt.Println("\n(Theme rendering not yet implemented)")
+	// Register router detectors
+	a.RegisterRouter(router.NewFiberDetector())
+	a.RegisterRouter(router.NewGinDetector())
+	a.RegisterRouter(router.NewEchoDetector())
+	a.RegisterRouter(router.NewChiDetector())
+	a.RegisterRouter(router.NewNetHTTPDetector())
+
+	// Run analysis
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	result, err := a.Analyze(ctx)
+	if err != nil {
+		return fmt.Errorf("analysis failed: %w", err)
+	}
+
+	// Build OpenAPI spec
+	builder := spec.NewBuilder(cfg, result)
+	doc := builder.Build()
+
+	// Generate documentation
+	fmt.Printf("\nGenerating documentation...\n")
+
+	engine := templates.NewEngine(cfg, doc)
+
+	// Determine output path
+	outputDir := cfg.Docs.Output
+	if outputDir == "" {
+		outputDir = "./docs"
+	}
+
+	outputPath := filepath.Join(outputDir, "index.html")
+
+	if err := engine.GenerateToFile(outputPath); err != nil {
+		return fmt.Errorf("failed to generate documentation: %w", err)
+	}
+
+	// Also generate the OpenAPI spec in the docs folder
+	specPath := filepath.Join(outputDir, "openapi.yaml")
+	specOutput, err := doc.ToYAML()
+	if err != nil {
+		return fmt.Errorf("failed to serialize spec: %w", err)
+	}
+	if err := os.WriteFile(specPath, specOutput, 0644); err != nil {
+		return fmt.Errorf("failed to write spec: %w", err)
+	}
+
+	// Print summary
+	fmt.Printf("\nGenerated documentation:\n")
+	fmt.Printf("  %s\n", outputPath)
+	fmt.Printf("  %s\n", specPath)
+	fmt.Printf("\n  Endpoints: %d\n", result.Stats.EndpointsFound)
+	fmt.Printf("  Schemas: %d\n", result.Stats.SchemasGenerated)
+	fmt.Printf("  Duration: %s\n", time.Since(start).Round(time.Millisecond))
 
 	return nil
 }
 
 func runServe(cfg *config.Config, packages []string, port int, hotReload bool) error {
 	fmt.Printf("Starting development server...\n")
-	fmt.Printf("  Port: %d\n", port)
-	fmt.Printf("  Hot reload: %v\n", hotReload)
-	fmt.Printf("  Packages: %v\n", packages)
 
-	// TODO: Implement dev server with file watching
-	fmt.Println("\n(Development server not yet implemented)")
+	// Generate initial docs to temp directory
+	cfg.Docs.Output = filepath.Join(os.TempDir(), "gospec-serve")
+	if err := runDocs(cfg, packages, false); err != nil {
+		return err
+	}
 
-	return nil
+	// Start HTTP server
+	addr := fmt.Sprintf(":%d", port)
+	fmt.Printf("\n  Server running at http://localhost%s\n", addr)
+	if hotReload {
+		fmt.Printf("  Hot reload: enabled (refresh browser to regenerate)\n")
+	}
+	fmt.Printf("  Press Ctrl+C to stop\n\n")
+
+	// Create handler that regenerates on each request if hot reload is enabled
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if hotReload && r.URL.Path == "/" {
+			// Regenerate docs on each index request
+			_ = runDocs(cfg, packages, false)
+		}
+		http.FileServer(http.Dir(cfg.Docs.Output)).ServeHTTP(w, r)
+	})
+
+	return http.ListenAndServe(addr, handler)
 }
 
 func runValidate(specFile string) error {

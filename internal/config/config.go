@@ -81,12 +81,18 @@ type SecurityScheme struct {
 
 // DocsConfig configures documentation generation
 type DocsConfig struct {
-	Theme     string            `yaml:"theme"`
-	Output    string            `yaml:"output"`
-	Logo      string            `yaml:"logo"`
-	Favicon   string            `yaml:"favicon"`
-	Colors    map[string]string `yaml:"colors"`
-	CustomCSS string            `yaml:"customCss"`
+	Theme     string       `yaml:"theme"`
+	Output    string       `yaml:"output"`
+	Logo      string       `yaml:"logo"`
+	Favicon   string       `yaml:"favicon"`
+	Colors    ColorsConfig `yaml:"colors"`
+	CustomCSS string       `yaml:"customCss"`
+}
+
+// ColorsConfig defines the color scheme
+type ColorsConfig struct {
+	Primary    string `yaml:"primary"`
+	Background string `yaml:"background"`
 }
 
 // PortalConfig configures developer portal generation

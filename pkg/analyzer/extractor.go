@@ -94,6 +94,27 @@ func (e *TypeExtractor) ExtractFromFunc(fn *ast.FuncDecl) *ExtractedTypes {
 			}
 		}
 
+		// Check for c.Bind(&v) - Echo request
+		if e.isEchoBind(call) {
+			if t := e.extractEchoBindType(call); t != nil {
+				result.RequestTypes = append(result.RequestTypes, t)
+			}
+		}
+
+		// Check for c.JSON(status, v) - Echo response
+		if e.isEchoJSON(call) {
+			if t := e.extractEchoJSONType(call); t != nil {
+				result.ResponseTypes = append(result.ResponseTypes, t)
+			}
+		}
+
+		// Check for render.JSON or render.Render - Chi response
+		if e.isChiRender(call) {
+			if t := e.extractChiRenderType(call); t != nil {
+				result.ResponseTypes = append(result.ResponseTypes, t)
+			}
+		}
+
 		return true
 	})
 
@@ -302,6 +323,71 @@ func (e *TypeExtractor) extractGinJSONType(call *ast.CallExpr) types.Type {
 		return nil
 	}
 	return e.typeInfo.TypeOf(call.Args[1])
+}
+
+// isEchoBind checks for c.Bind(&v) in Echo
+func (e *TypeExtractor) isEchoBind(call *ast.CallExpr) bool {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	name := sel.Sel.Name
+	return name == "Bind" || name == "BindJSON" || name == "BindXML"
+}
+
+// extractEchoBindType extracts the type from Echo's Bind
+func (e *TypeExtractor) extractEchoBindType(call *ast.CallExpr) types.Type {
+	if len(call.Args) == 0 {
+		return nil
+	}
+
+	t := e.typeInfo.TypeOf(call.Args[0])
+	if ptr, ok := t.(*types.Pointer); ok {
+		return ptr.Elem()
+	}
+	return t
+}
+
+// isEchoJSON checks for c.JSON(status, v) in Echo
+func (e *TypeExtractor) isEchoJSON(call *ast.CallExpr) bool {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	// Echo's JSON takes status code and value
+	return sel.Sel.Name == "JSON" && len(call.Args) == 2
+}
+
+// extractEchoJSONType extracts the type from Echo's JSON
+func (e *TypeExtractor) extractEchoJSONType(call *ast.CallExpr) types.Type {
+	if len(call.Args) < 2 {
+		return nil
+	}
+	return e.typeInfo.TypeOf(call.Args[1])
+}
+
+// isChiRender checks for render.JSON or render.Render in Chi
+func (e *TypeExtractor) isChiRender(call *ast.CallExpr) bool {
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	// Check for render.JSON(w, r, v) or render.Render(w, r, v)
+	if ident, ok := sel.X.(*ast.Ident); ok {
+		if ident.Name == "render" {
+			return sel.Sel.Name == "JSON" || sel.Sel.Name == "Render"
+		}
+	}
+	return false
+}
+
+// extractChiRenderType extracts the type from Chi's render
+func (e *TypeExtractor) extractChiRenderType(call *ast.CallExpr) types.Type {
+	// render.JSON(w, r, v) - third arg is the value
+	if len(call.Args) < 3 {
+		return nil
+	}
+	return e.typeInfo.TypeOf(call.Args[2])
 }
 
 // TypeToSchemaInfo converts a types.Type to schema information
