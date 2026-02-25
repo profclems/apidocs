@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"go/types"
 	"path/filepath"
 	"strings"
 	"time"
@@ -566,8 +567,384 @@ func goTypeToJSONType(goType string) string {
 func (a *Analyzer) extractSchemas(pkg *packages.Package, endpoints []Endpoint) map[string]*Schema {
 	schemas := make(map[string]*Schema)
 
-	// TODO: Implement full schema extraction from Go types
-	// This will use pkg.TypesInfo to resolve types
+	if pkg.TypesInfo == nil {
+		return schemas
+	}
+
+	extractor := NewTypeExtractor(pkg, a.fset)
+	seenTypes := make(map[string]bool)
+
+	// Find handlers and extract their types
+	for _, file := range pkg.Syntax {
+		ast.Inspect(file, func(n ast.Node) bool {
+			switch node := n.(type) {
+			case *ast.FuncDecl:
+				// Extract types from named handlers
+				extracted := extractor.ExtractFromFunc(node)
+				a.processExtractedTypes(extracted, pkg, schemas, seenTypes)
+
+			case *ast.FuncLit:
+				// Extract types from inline handlers
+				extracted := extractor.ExtractFromFuncLit(node)
+				a.processExtractedTypes(extracted, pkg, schemas, seenTypes)
+			}
+			return true
+		})
+	}
 
 	return schemas
+}
+
+// processExtractedTypes converts extracted Go types to schemas
+func (a *Analyzer) processExtractedTypes(extracted *ExtractedTypes, pkg *packages.Package, schemas map[string]*Schema, seen map[string]bool) {
+	if extracted == nil {
+		return
+	}
+
+	// Process response types
+	for _, t := range extracted.ResponseTypes {
+		a.typeToSchema(t, pkg, schemas, seen)
+	}
+
+	// Process request types
+	for _, t := range extracted.RequestTypes {
+		a.typeToSchema(t, pkg, schemas, seen)
+	}
+}
+
+// typeToSchema converts a Go type to an OpenAPI schema
+func (a *Analyzer) typeToSchema(t types.Type, pkg *packages.Package, schemas map[string]*Schema, seen map[string]bool) *Schema {
+	if t == nil {
+		return nil
+	}
+
+	switch typ := t.(type) {
+	case *types.Named:
+		return a.namedTypeToSchema(typ, pkg, schemas, seen)
+
+	case *types.Pointer:
+		schema := a.typeToSchema(typ.Elem(), pkg, schemas, seen)
+		if schema != nil {
+			schema.Nullable = true
+		}
+		return schema
+
+	case *types.Slice:
+		return a.sliceTypeToSchema(typ, pkg, schemas, seen)
+
+	case *types.Map:
+		return a.mapTypeToSchema(typ, pkg, schemas, seen)
+
+	case *types.Struct:
+		return a.structTypeToSchema(typ, "", pkg, schemas, seen)
+
+	case *types.Basic:
+		return a.basicTypeToSchema(typ)
+
+	case *types.Interface:
+		return &Schema{Type: "object"}
+
+	default:
+		return &Schema{Type: "object"}
+	}
+}
+
+// namedTypeToSchema handles named types
+func (a *Analyzer) namedTypeToSchema(t *types.Named, pkg *packages.Package, schemas map[string]*Schema, seen map[string]bool) *Schema {
+	typeName := t.Obj().Name()
+	pkgPath := ""
+	if t.Obj().Pkg() != nil {
+		pkgPath = t.Obj().Pkg().Path()
+	}
+
+	key := pkgPath + "." + typeName
+
+	// Handle well-known types from stdlib
+	if schema := a.handleWellKnownType(key, t.Underlying()); schema != nil {
+		return schema
+	}
+
+	// Skip stdlib types - inline them instead of creating refs
+	if a.isStdlibPackage(pkgPath) {
+		return a.typeToSchema(t.Underlying(), pkg, schemas, seen)
+	}
+
+	// Skip if already processed
+	if seen[key] {
+		return &Schema{Ref: "#/components/schemas/" + typeName}
+	}
+	seen[key] = true
+
+	// Process the underlying type
+	underlying := t.Underlying()
+
+	// For struct types, create a named schema
+	if structType, ok := underlying.(*types.Struct); ok {
+		schema := a.structTypeToSchema(structType, typeName, pkg, schemas, seen)
+		if schema != nil {
+			schemas[typeName] = schema
+			return &Schema{Ref: "#/components/schemas/" + typeName}
+		}
+	}
+
+	// For other types, just convert the underlying type
+	return a.typeToSchema(underlying, pkg, schemas, seen)
+}
+
+// handleWellKnownType returns a schema for well-known types, or nil if not a well-known type
+func (a *Analyzer) handleWellKnownType(fullName string, underlying types.Type) *Schema {
+	switch fullName {
+	case "time.Time":
+		return &Schema{Type: "string", Format: "date-time"}
+	case "time.Duration":
+		return &Schema{Type: "integer", Format: "int64"}
+	case "github.com/google/uuid.UUID":
+		return &Schema{Type: "string", Format: "uuid"}
+	case "encoding/json.RawMessage":
+		return &Schema{Type: "object"}
+	case "net/http.Header":
+		return &Schema{
+			Type: "object",
+			AdditionalProperties: &Schema{
+				Type:  "array",
+				Items: &Schema{Type: "string"},
+			},
+		}
+	case "net/url.URL":
+		return &Schema{Type: "string", Format: "uri"}
+	}
+	return nil
+}
+
+// isStdlibPackage checks if a package path is from the standard library
+func (a *Analyzer) isStdlibPackage(pkgPath string) bool {
+	if pkgPath == "" {
+		return false
+	}
+	// Standard library packages don't have dots in their import paths
+	// (except for golang.org/x/... which we don't want to treat as stdlib)
+	for i := 0; i < len(pkgPath); i++ {
+		if pkgPath[i] == '.' {
+			return false
+		}
+	}
+	return true
+}
+
+// structTypeToSchema converts a struct type to schema
+func (a *Analyzer) structTypeToSchema(t *types.Struct, name string, pkg *packages.Package, schemas map[string]*Schema, seen map[string]bool) *Schema {
+	schema := &Schema{
+		Type:       "object",
+		Title:      name,
+		Properties: make(map[string]*Schema),
+	}
+
+	for i := range t.NumFields() {
+		field := t.Field(i)
+		tag := t.Tag(i)
+
+		// Skip unexported fields
+		if !field.Exported() {
+			continue
+		}
+
+		// Parse JSON tag
+		jsonName := field.Name()
+		isOmitempty := false
+
+		if tagValue := getTagValue(tag, "json"); tagValue != "" {
+			parts := strings.Split(tagValue, ",")
+			if parts[0] == "-" {
+				continue
+			}
+			if parts[0] != "" {
+				jsonName = parts[0]
+			}
+			for _, opt := range parts[1:] {
+				if opt == "omitempty" {
+					isOmitempty = true
+				}
+			}
+		}
+
+		// Generate field schema
+		fieldSchema := a.typeToSchema(field.Type(), pkg, schemas, seen)
+		if fieldSchema == nil {
+			continue
+		}
+
+		// Apply additional tag modifiers
+		applyFieldTags(fieldSchema, tag)
+
+		if isOmitempty {
+			fieldSchema.Nullable = true
+		} else {
+			schema.Required = append(schema.Required, jsonName)
+		}
+
+		schema.Properties[jsonName] = fieldSchema
+	}
+
+	return schema
+}
+
+// sliceTypeToSchema handles slice types
+func (a *Analyzer) sliceTypeToSchema(t *types.Slice, pkg *packages.Package, schemas map[string]*Schema, seen map[string]bool) *Schema {
+	// Special case for []byte
+	if basic, ok := t.Elem().(*types.Basic); ok && basic.Kind() == types.Byte {
+		return &Schema{Type: "string", Format: "byte"}
+	}
+
+	items := a.typeToSchema(t.Elem(), pkg, schemas, seen)
+	return &Schema{
+		Type:  "array",
+		Items: items,
+	}
+}
+
+// mapTypeToSchema handles map types
+func (a *Analyzer) mapTypeToSchema(t *types.Map, pkg *packages.Package, schemas map[string]*Schema, seen map[string]bool) *Schema {
+	valueSchema := a.typeToSchema(t.Elem(), pkg, schemas, seen)
+	return &Schema{
+		Type:                 "object",
+		AdditionalProperties: valueSchema,
+	}
+}
+
+// basicTypeToSchema converts basic Go types
+func (a *Analyzer) basicTypeToSchema(t *types.Basic) *Schema {
+	switch t.Kind() {
+	case types.Bool:
+		return &Schema{Type: "boolean"}
+	case types.Int, types.Int8, types.Int16, types.Int32,
+		types.Uint, types.Uint8, types.Uint16, types.Uint32:
+		return &Schema{Type: "integer", Format: "int32"}
+	case types.Int64, types.Uint64:
+		return &Schema{Type: "integer", Format: "int64"}
+	case types.Float32:
+		return &Schema{Type: "number", Format: "float"}
+	case types.Float64:
+		return &Schema{Type: "number", Format: "double"}
+	case types.String:
+		return &Schema{Type: "string"}
+	default:
+		return &Schema{Type: "string"}
+	}
+}
+
+// getTagValue extracts a value from a struct tag
+func getTagValue(tag, key string) string {
+	for tag != "" {
+		// Skip leading space
+		i := 0
+		for i < len(tag) && tag[i] == ' ' {
+			i++
+		}
+		tag = tag[i:]
+		if tag == "" {
+			break
+		}
+
+		// Find key
+		i = 0
+		for i < len(tag) && tag[i] > ' ' && tag[i] != ':' && tag[i] != '"' && tag[i] != 0x7f {
+			i++
+		}
+		if i == 0 || i+1 >= len(tag) || tag[i] != ':' || tag[i+1] != '"' {
+			break
+		}
+		name := tag[:i]
+		tag = tag[i+1:]
+
+		// Find value
+		i = 1
+		for i < len(tag) && tag[i] != '"' {
+			if tag[i] == '\\' {
+				i++
+			}
+			i++
+		}
+		if i >= len(tag) {
+			break
+		}
+		qvalue := tag[:i+1]
+		tag = tag[i+1:]
+
+		if name == key {
+			value := qvalue[1 : len(qvalue)-1]
+			return value
+		}
+	}
+	return ""
+}
+
+// applyFieldTags applies validation tags to a schema
+func applyFieldTags(schema *Schema, tag string) {
+	// Parse validate tag
+	if validate := getTagValue(tag, "validate"); validate != "" {
+		rules := strings.Split(validate, ",")
+		for _, rule := range rules {
+			parts := strings.SplitN(rule, "=", 2)
+			name := parts[0]
+			value := ""
+			if len(parts) > 1 {
+				value = parts[1]
+			}
+
+			switch name {
+			case "email":
+				schema.Format = "email"
+			case "url", "uri":
+				schema.Format = "uri"
+			case "uuid":
+				schema.Format = "uuid"
+			case "min":
+				if v, err := parseInt(value); err == nil {
+					if schema.Type == "string" {
+						schema.MinLength = &v
+					} else if schema.Type == "integer" || schema.Type == "number" {
+						f := float64(v)
+						schema.Minimum = &f
+					}
+				}
+			case "max":
+				if v, err := parseInt(value); err == nil {
+					if schema.Type == "string" {
+						schema.MaxLength = &v
+					} else if schema.Type == "integer" || schema.Type == "number" {
+						f := float64(v)
+						schema.Maximum = &f
+					}
+				}
+			case "oneof":
+				values := strings.Fields(value)
+				schema.Enum = make([]any, len(values))
+				for i, v := range values {
+					schema.Enum[i] = v
+				}
+			}
+		}
+	}
+
+	// Parse example tag
+	if example := getTagValue(tag, "example"); example != "" {
+		schema.Example = example
+	}
+
+	// Parse description tag
+	if desc := getTagValue(tag, "doc"); desc != "" {
+		schema.Description = desc
+	}
+}
+
+// parseInt parses an integer from string
+func parseInt(s string) (int, error) {
+	var n int
+	for _, c := range s {
+		if c < '0' || c > '9' {
+			return n, nil
+		}
+		n = n*10 + int(c-'0')
+	}
+	return n, nil
 }

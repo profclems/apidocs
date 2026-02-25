@@ -32,3 +32,7 @@ Thumbs.db
 
 # Generated docs (optional)
 docs/
+
+# Generated OpenAPI spec (test output)
+openapi.yaml
+openapi.json

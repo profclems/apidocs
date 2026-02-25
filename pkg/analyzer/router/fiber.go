@@ -3,6 +3,7 @@ package router
 import (
 	"go/ast"
 	"go/token"
+	"go/types"
 	"strings"
 
 	"github.com/bitnob/gospec/pkg/analyzer"
@@ -101,12 +102,14 @@ func (d *FiberDetector) extractEndpoint(pkg *packages.Package, fset *token.FileS
 
 // extractHandlerInfo extracts information from the handler argument
 func (d *FiberDetector) extractHandlerInfo(pkg *packages.Package, fset *token.FileSet, ep *analyzer.Endpoint, handler ast.Expr) {
+	extractor := analyzer.NewTypeExtractor(pkg, fset)
+
 	switch h := handler.(type) {
 	case *ast.Ident:
 		// Direct function reference
 		ep.Handler = h.Name
 
-		// Find the function declaration to get comments
+		// Find the function declaration to get comments and extract types
 		for _, file := range pkg.Syntax {
 			for _, decl := range file.Decls {
 				fn, ok := decl.(*ast.FuncDecl)
@@ -117,6 +120,10 @@ func (d *FiberDetector) extractHandlerInfo(pkg *packages.Package, fset *token.Fi
 				if fn.Doc != nil {
 					extractCommentsToEndpoint(ep, fn.Doc)
 				}
+
+				// Extract request/response types from handler body
+				extracted := extractor.ExtractFromFunc(fn)
+				linkTypesToEndpoint(ep, extracted, pkg)
 			}
 		}
 
@@ -131,6 +138,10 @@ func (d *FiberDetector) extractHandlerInfo(pkg *packages.Package, fset *token.Fi
 	case *ast.FuncLit:
 		// Inline function - extract from comments above the route
 		ep.Handler = "anonymous"
+
+		// Extract types from inline handler
+		extracted := extractor.ExtractFromFuncLit(h)
+		linkTypesToEndpoint(ep, extracted, pkg)
 	}
 
 	// Generate operation ID if not set
@@ -141,6 +152,192 @@ func (d *FiberDetector) extractHandlerInfo(pkg *packages.Package, fset *token.Fi
 	// Generate summary from handler name if not set
 	if ep.Summary == "" && ep.Handler != "" {
 		ep.Summary = handlerToSummary(ep.Handler)
+	}
+}
+
+// linkTypesToEndpoint adds request/response type references to the endpoint
+func linkTypesToEndpoint(ep *analyzer.Endpoint, extracted *analyzer.ExtractedTypes, pkg *packages.Package) {
+	if extracted == nil {
+		return
+	}
+
+	// Link request types to RequestBody
+	if len(extracted.RequestTypes) > 0 && ep.RequestBody == nil {
+		// Use the first request type found
+		t := extracted.RequestTypes[0]
+		schemaRef := typeToSchemaRef(t)
+		if schemaRef != nil {
+			ep.RequestBody = &analyzer.RequestBody{
+				Required: true,
+				Content: map[string]analyzer.MediaType{
+					"application/json": {
+						Schema: schemaRef,
+					},
+				},
+			}
+		}
+	}
+
+	// Link response types to Responses
+	if len(extracted.ResponseTypes) > 0 {
+		// Use the first response type for 200 OK
+		t := extracted.ResponseTypes[0]
+		schemaRef := typeToSchemaRef(t)
+		if schemaRef != nil {
+			if ep.Responses == nil {
+				ep.Responses = make(map[int]analyzer.Response)
+			}
+			// Only add if not already set from comments
+			if _, exists := ep.Responses[200]; !exists {
+				ep.Responses[200] = analyzer.Response{
+					Description: "OK",
+					Content: map[string]analyzer.MediaType{
+						"application/json": {
+							Schema: schemaRef,
+						},
+					},
+				}
+			}
+		}
+	}
+}
+
+// typeToSchemaRef converts a Go type to a schema reference
+func typeToSchemaRef(t types.Type) *analyzer.Schema {
+	if t == nil {
+		return nil
+	}
+
+	switch typ := t.(type) {
+	case *types.Named:
+		typeName := typ.Obj().Name()
+		pkgPath := ""
+		if typ.Obj().Pkg() != nil {
+			pkgPath = typ.Obj().Pkg().Path()
+		}
+
+		// Handle well-known stdlib types inline instead of as refs
+		if isStdlibType(pkgPath) {
+			return stdlibTypeToSchema(pkgPath, typeName, typ.Underlying())
+		}
+
+		// Return a reference to the schema for user-defined types
+		return &analyzer.Schema{
+			Ref: "#/components/schemas/" + typeName,
+		}
+
+	case *types.Pointer:
+		schema := typeToSchemaRef(typ.Elem())
+		if schema != nil {
+			schema.Nullable = true
+		}
+		return schema
+
+	case *types.Slice:
+		elemSchema := typeToSchemaRef(typ.Elem())
+		if elemSchema != nil {
+			return &analyzer.Schema{
+				Type:  "array",
+				Items: elemSchema,
+			}
+		}
+		return &analyzer.Schema{Type: "array"}
+
+	case *types.Map:
+		valueSchema := typeToSchemaRef(typ.Elem())
+		return &analyzer.Schema{
+			Type:                 "object",
+			AdditionalProperties: valueSchema,
+		}
+
+	case *types.Struct:
+		// Anonymous struct - return inline object
+		return &analyzer.Schema{Type: "object"}
+
+	case *types.Basic:
+		return basicTypeToSchema(typ)
+
+	case *types.Interface:
+		return &analyzer.Schema{Type: "object"}
+
+	default:
+		return &analyzer.Schema{Type: "object"}
+	}
+}
+
+// isStdlibType checks if a package path is from the standard library
+func isStdlibType(pkgPath string) bool {
+	// Standard library packages don't contain dots (except for golang.org/x/...)
+	if pkgPath == "" {
+		return false
+	}
+	// Check for common stdlib patterns
+	stdlibPrefixes := []string{
+		"net/", "time", "io", "os", "fmt", "strings", "bytes",
+		"encoding/", "crypto/", "context", "sync", "database/",
+	}
+	for _, prefix := range stdlibPrefixes {
+		if pkgPath == prefix || len(pkgPath) > len(prefix) && pkgPath[:len(prefix)] == prefix {
+			return true
+		}
+	}
+	// If no dots in path, it's likely stdlib
+	for i := 0; i < len(pkgPath); i++ {
+		if pkgPath[i] == '.' {
+			return false
+		}
+	}
+	return true
+}
+
+// stdlibTypeToSchema handles stdlib types
+func stdlibTypeToSchema(pkgPath, typeName string, underlying types.Type) *analyzer.Schema {
+	fullName := pkgPath + "." + typeName
+
+	switch fullName {
+	case "time.Time":
+		return &analyzer.Schema{Type: "string", Format: "date-time"}
+	case "time.Duration":
+		return &analyzer.Schema{Type: "integer", Format: "int64"}
+	case "net/http.Header":
+		// HTTP headers are map[string][]string
+		return &analyzer.Schema{
+			Type: "object",
+			AdditionalProperties: &analyzer.Schema{
+				Type:  "array",
+				Items: &analyzer.Schema{Type: "string"},
+			},
+		}
+	case "net/url.URL":
+		return &analyzer.Schema{Type: "string", Format: "uri"}
+	}
+
+	// For other stdlib types, try to use the underlying type
+	if underlying != nil {
+		return typeToSchemaRef(underlying)
+	}
+
+	return &analyzer.Schema{Type: "object"}
+}
+
+// basicTypeToSchema converts basic Go types to schema
+func basicTypeToSchema(t *types.Basic) *analyzer.Schema {
+	switch t.Kind() {
+	case types.Bool:
+		return &analyzer.Schema{Type: "boolean"}
+	case types.Int, types.Int8, types.Int16, types.Int32,
+		types.Uint, types.Uint8, types.Uint16, types.Uint32:
+		return &analyzer.Schema{Type: "integer", Format: "int32"}
+	case types.Int64, types.Uint64:
+		return &analyzer.Schema{Type: "integer", Format: "int64"}
+	case types.Float32:
+		return &analyzer.Schema{Type: "number", Format: "float"}
+	case types.Float64:
+		return &analyzer.Schema{Type: "number", Format: "double"}
+	case types.String:
+		return &analyzer.Schema{Type: "string"}
+	default:
+		return &analyzer.Schema{Type: "string"}
 	}
 }
 

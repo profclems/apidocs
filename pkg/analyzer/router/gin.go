@@ -100,6 +100,8 @@ func (d *GinDetector) extractEndpoint(pkg *packages.Package, fset *token.FileSet
 
 // extractHandlerInfo extracts information from the handler argument
 func (d *GinDetector) extractHandlerInfo(pkg *packages.Package, fset *token.FileSet, ep *analyzer.Endpoint, handler ast.Expr) {
+	extractor := analyzer.NewTypeExtractor(pkg, fset)
+
 	switch h := handler.(type) {
 	case *ast.Ident:
 		ep.Handler = h.Name
@@ -115,6 +117,10 @@ func (d *GinDetector) extractHandlerInfo(pkg *packages.Package, fset *token.File
 				if fn.Doc != nil {
 					extractCommentsToEndpoint(ep, fn.Doc)
 				}
+
+				// Extract request/response types from handler body
+				extracted := extractor.ExtractFromFunc(fn)
+				linkTypesToEndpoint(ep, extracted, pkg)
 			}
 		}
 
@@ -127,6 +133,10 @@ func (d *GinDetector) extractHandlerInfo(pkg *packages.Package, fset *token.File
 
 	case *ast.FuncLit:
 		ep.Handler = "anonymous"
+
+		// Extract types from inline handler
+		extracted := extractor.ExtractFromFuncLit(h)
+		linkTypesToEndpoint(ep, extracted, pkg)
 	}
 
 	if ep.OperationID == "" {

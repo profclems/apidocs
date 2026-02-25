@@ -428,27 +428,38 @@ func (b *Builder) convertSchema(s *analyzer.Schema) *Schema {
 	}
 
 	schema := &Schema{
-		Ref:                  s.Ref,
-		Type:                 s.Type,
-		Format:               s.Format,
-		Title:                s.Title,
-		Description:          s.Description,
-		Default:              s.Default,
-		Example:              s.Example,
-		Enum:                 s.Enum,
-		MinLength:            s.MinLength,
-		MaxLength:            s.MaxLength,
-		Pattern:              s.Pattern,
-		Minimum:              s.Minimum,
-		Maximum:              s.Maximum,
-		MinItems:             s.MinItems,
-		MaxItems:             s.MaxItems,
-		Required:             s.Required,
-		AdditionalProperties: s.AdditionalProperties,
-		Nullable:             s.Nullable,
-		ReadOnly:             s.ReadOnly,
-		WriteOnly:            s.WriteOnly,
-		Deprecated:           s.Deprecated,
+		Ref:         s.Ref,
+		Type:        s.Type,
+		Format:      s.Format,
+		Title:       s.Title,
+		Description: s.Description,
+		Default:     s.Default,
+		Example:     s.Example,
+		Enum:        s.Enum,
+		MinLength:   s.MinLength,
+		MaxLength:   s.MaxLength,
+		Pattern:     s.Pattern,
+		Minimum:     s.Minimum,
+		Maximum:     s.Maximum,
+		MinItems:    s.MinItems,
+		MaxItems:    s.MaxItems,
+		Required:    s.Required,
+		Nullable:    s.Nullable,
+		ReadOnly:    s.ReadOnly,
+		WriteOnly:   s.WriteOnly,
+		Deprecated:  s.Deprecated,
+	}
+
+	// Handle AdditionalProperties - it can be a boolean or a schema
+	if s.AdditionalProperties != nil {
+		switch ap := s.AdditionalProperties.(type) {
+		case *analyzer.Schema:
+			schema.AdditionalProperties = b.convertSchema(ap)
+		case bool:
+			schema.AdditionalProperties = ap
+		default:
+			schema.AdditionalProperties = ap
+		}
 	}
 
 	if s.Items != nil {

@@ -108,6 +108,8 @@ func (d *NetHTTPDetector) extractEndpoint(pkg *packages.Package, fset *token.Fil
 
 // extractHandlerInfo extracts information from the handler argument
 func (d *NetHTTPDetector) extractHandlerInfo(pkg *packages.Package, fset *token.FileSet, ep *analyzer.Endpoint, handler ast.Expr, file *ast.File) {
+	extractor := analyzer.NewTypeExtractor(pkg, fset)
+
 	switch h := handler.(type) {
 	case *ast.Ident:
 		ep.Handler = h.Name
@@ -128,6 +130,10 @@ func (d *NetHTTPDetector) extractHandlerInfo(pkg *packages.Package, fset *token.
 			if method != "" {
 				ep.Method = method
 			}
+
+			// Extract request/response types from handler body
+			extracted := extractor.ExtractFromFunc(fn)
+			linkTypesToEndpoint(ep, extracted, pkg)
 		}
 
 	case *ast.SelectorExpr:
@@ -148,6 +154,10 @@ func (d *NetHTTPDetector) extractHandlerInfo(pkg *packages.Package, fset *token.
 
 		// Look for comments above the HandleFunc call
 		d.extractInlineComments(ep, fset, file, h.Pos())
+
+		// Extract types from inline handler
+		extracted := extractor.ExtractFromFuncLit(h)
+		linkTypesToEndpoint(ep, extracted, pkg)
 	}
 
 	if ep.Summary == "" && ep.Handler != "" {
