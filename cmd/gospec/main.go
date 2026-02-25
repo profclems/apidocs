@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -12,9 +13,11 @@ import (
 	"github.com/bitnob/gospec/internal/config"
 	"github.com/bitnob/gospec/pkg/analyzer"
 	"github.com/bitnob/gospec/pkg/analyzer/router"
+	"github.com/bitnob/gospec/pkg/export"
 	"github.com/bitnob/gospec/pkg/spec"
 	"github.com/bitnob/gospec/pkg/templates"
 	"github.com/spf13/cobra"
+	"gopkg.in/yaml.v3"
 )
 
 var (
@@ -40,6 +43,7 @@ func main() {
 		docsCmd(),
 		serveCmd(),
 		validateCmd(),
+		exportCmd(),
 		migrateCmd(),
 	)
 
@@ -158,6 +162,30 @@ func validateCmd() *cobra.Command {
 			return runValidate(args[0])
 		},
 	}
+
+	return cmd
+}
+
+func exportCmd() *cobra.Command {
+	var (
+		format string
+		output string
+	)
+
+	cmd := &cobra.Command{
+		Use:   "export <spec-file>",
+		Short: "Export to other formats",
+		Long:  `Exports an OpenAPI spec to Postman Collection or TypeScript types.`,
+		Example: `  gospec export openapi.yaml --format postman -o collection.json
+  gospec export openapi.yaml --format typescript -o types.ts`,
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runExport(args[0], format, output)
+		},
+	}
+
+	cmd.Flags().StringVarP(&format, "format", "f", "postman", "export format (postman, typescript)")
+	cmd.Flags().StringVarP(&output, "output", "o", "", "output file path")
 
 	return cmd
 }
@@ -403,6 +431,57 @@ func runValidate(specFile string) error {
 		return fmt.Errorf("validation failed with %d errors", len(result.Errors))
 	}
 
+	return nil
+}
+
+func runExport(specFile, format, output string) error {
+	// Load the spec file
+	data, err := os.ReadFile(specFile)
+	if err != nil {
+		return fmt.Errorf("failed to read spec file: %w", err)
+	}
+
+	// Parse the spec
+	var doc spec.OpenAPI
+	if strings.HasSuffix(specFile, ".json") {
+		if err := json.Unmarshal(data, &doc); err != nil {
+			return fmt.Errorf("failed to parse spec: %w", err)
+		}
+	} else {
+		if err := yaml.Unmarshal(data, &doc); err != nil {
+			return fmt.Errorf("failed to parse spec: %w", err)
+		}
+	}
+
+	var outputData []byte
+
+	switch strings.ToLower(format) {
+	case "postman":
+		collection := export.ToPostman(&doc)
+		outputData, err = collection.ToJSON()
+		if err != nil {
+			return fmt.Errorf("failed to generate Postman collection: %w", err)
+		}
+		if output == "" {
+			output = "postman_collection.json"
+		}
+
+	case "typescript", "ts":
+		generator := export.NewTypeScriptGenerator(&doc)
+		outputData = []byte(generator.Generate())
+		if output == "" {
+			output = "types.ts"
+		}
+
+	default:
+		return fmt.Errorf("unknown export format: %s (supported: postman, typescript)", format)
+	}
+
+	if err := os.WriteFile(output, outputData, 0644); err != nil {
+		return fmt.Errorf("failed to write output: %w", err)
+	}
+
+	fmt.Printf("Exported to %s\n", output)
 	return nil
 }
 
