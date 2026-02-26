@@ -12,7 +12,7 @@ import (
 	"strings"
 )
 
-// SwaggoMigrator migrates from swaggo/swag to gospec
+// SwaggoMigrator migrates from swaggo/swag to apidocs
 type SwaggoMigrator struct {
 	// SourceDir is the directory containing Go files
 	SourceDir string
@@ -91,16 +91,16 @@ func (m *SwaggoMigrator) Migrate() (*MigrationReport, error) {
 		return nil, fmt.Errorf("failed to scan files: %w", err)
 	}
 
-	// Generate gospec.yaml
+	// Generate apidocs.yaml
 	cfg := m.generateConfig()
 	m.Report.GeneratedConfig = cfg
 
 	// Add recommended steps
 	m.Report.RecommendedSteps = []string{
-		"1. Review generated gospec.yaml and adjust settings",
-		"2. Run 'gospec generate ./...' to test generation",
-		"3. Run 'gospec validate openapi.yaml' to check spec",
-		"4. Run 'gospec docs ./...' to generate documentation",
+		"1. Review generated apidocs.yaml and adjust settings",
+		"2. Run 'apidocs generate ./...' to test generation",
+		"3. Run 'apidocs validate openapi.yaml' to check spec",
+		"4. Run 'apidocs docs ./...' to generate documentation",
 		"5. Optionally remove swaggo comments after verification",
 	}
 
@@ -359,11 +359,11 @@ func (m *SwaggoMigrator) scanFiles() error {
 	})
 }
 
-// generateConfig creates a gospec.yaml configuration
+// generateConfig creates an apidocs.yaml configuration
 func (m *SwaggoMigrator) generateConfig() string {
 	var b strings.Builder
 
-	b.WriteString("# GoSpec Configuration\n")
+	b.WriteString("# apidocs Configuration\n")
 	b.WriteString("# Migrated from swaggo\n\n")
 	b.WriteString("version: \"1\"\n\n")
 
@@ -504,7 +504,7 @@ func escapeYAML(s string) string {
 func (m *SwaggoMigrator) GenerateReport() string {
 	var b strings.Builder
 
-	b.WriteString("=== GoSpec Migration Report ===\n\n")
+	b.WriteString("=== apidocs Migration Report ===\n\n")
 
 	b.WriteString(fmt.Sprintf("Files scanned:     %d\n", m.Report.FilesScanned))
 	b.WriteString(fmt.Sprintf("Endpoints found:   %d\n", m.Report.EndpointsFound))

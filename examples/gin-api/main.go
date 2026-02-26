@@ -30,13 +30,25 @@ type CreateProductRequest struct {
 	Quantity    int     `json:"quantity"`
 }
 
+// OrderStatus represents the status of an order
+type OrderStatus string
+
+// Order status enum values
+const (
+	OrderStatusPending    OrderStatus = "pending"
+	OrderStatusProcessing OrderStatus = "processing"
+	OrderStatusShipped    OrderStatus = "shipped"
+	OrderStatusDelivered  OrderStatus = "delivered"
+	OrderStatusCancelled  OrderStatus = "cancelled"
+)
+
 // Order represents a customer order
 type Order struct {
 	ID         string      `json:"id"`
 	CustomerID string      `json:"customer_id"`
 	Items      []OrderItem `json:"items"`
 	Total      float64     `json:"total"`
-	Status     string      `json:"status"`
+	Status     OrderStatus `json:"status"`
 	CreatedAt  time.Time   `json:"created_at"`
 }
 

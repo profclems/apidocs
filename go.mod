@@ -1,4 +1,4 @@
-module github.com/bitnob/gospec
+module github.com/bitnob/apidocs
 
 go 1.26
 

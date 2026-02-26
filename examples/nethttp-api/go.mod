@@ -1,3 +1,3 @@
-module github.com/bitnob/gospec/examples/nethttp-api
+module github.com/bitnob/apidocs/examples/nethttp-api
 
 go 1.23

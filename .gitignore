@@ -1,5 +1,5 @@
-# Binaries (only at root, not cmd/gospec/)
-/gospec
+# Binaries (only at root, not cmd/apidocs/)
+/apidocs
 *.exe
 *.exe~
 *.dll
@@ -28,7 +28,7 @@ vendor/
 Thumbs.db
 
 # Cache
-.gospec-cache/
+.apidocs-cache/
 
 # Generated docs (optional)
 docs/

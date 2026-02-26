@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/bitnob/gospec/internal/config"
-	"github.com/bitnob/gospec/pkg/analyzer"
+	"github.com/bitnob/apidocs/internal/config"
+	"github.com/bitnob/apidocs/pkg/analyzer"
 	"gopkg.in/yaml.v3"
 )
 
@@ -149,6 +149,14 @@ type Schema struct {
 	ReadOnly             bool               `json:"readOnly,omitempty" yaml:"readOnly,omitempty"`
 	WriteOnly            bool               `json:"writeOnly,omitempty" yaml:"writeOnly,omitempty"`
 	Deprecated           bool               `json:"deprecated,omitempty" yaml:"deprecated,omitempty"`
+
+	// ResolvedItemSchema is populated by the template engine for array types
+	// It contains the resolved schema of the array items (not serialized to output)
+	ResolvedItemSchema *Schema `json:"-" yaml:"-"`
+
+	// ResolvedRefSchema is populated by the template engine for $ref properties
+	// It contains the resolved schema of the reference (not serialized to output)
+	ResolvedRefSchema *Schema `json:"-" yaml:"-"`
 }
 
 // Components contains reusable components

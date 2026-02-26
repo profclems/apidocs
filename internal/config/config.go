@@ -7,7 +7,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// Config represents the gospec configuration
+// Config represents the apidocs configuration
 type Config struct {
 	Version string `yaml:"version"`
 
@@ -159,7 +159,7 @@ func Load(path string) (*Config, error) {
 
 	if path == "" {
 		// Try default locations
-		for _, name := range []string{"gospec.yaml", "gospec.yml", ".gospec.yaml", ".gospec.yml"} {
+		for _, name := range []string{"apidocs.yaml", "apidocs.yml", ".apidocs.yaml", ".apidocs.yml"} {
 			if _, err := os.Stat(name); err == nil {
 				path = name
 				break

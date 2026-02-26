@@ -10,14 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/bitnob/gospec/internal/config"
-	"github.com/bitnob/gospec/pkg/analyzer"
-	"github.com/bitnob/gospec/pkg/analyzer/router"
-	"github.com/bitnob/gospec/pkg/export"
-	"github.com/bitnob/gospec/pkg/migrate"
-	"github.com/bitnob/gospec/pkg/portal"
-	"github.com/bitnob/gospec/pkg/spec"
-	"github.com/bitnob/gospec/pkg/templates"
+	"github.com/bitnob/apidocs/internal/config"
+	"github.com/bitnob/apidocs/pkg/analyzer"
+	"github.com/bitnob/apidocs/pkg/analyzer/router"
+	"github.com/bitnob/apidocs/pkg/export"
+	"github.com/bitnob/apidocs/pkg/migrate"
+	"github.com/bitnob/apidocs/pkg/spec"
+	"github.com/bitnob/apidocs/pkg/templates"
 	"github.com/spf13/cobra"
 	"gopkg.in/yaml.v3"
 )
@@ -29,14 +28,14 @@ var (
 
 func main() {
 	rootCmd := &cobra.Command{
-		Use:     "gospec",
-		Short:   "GoSpec - Fast OpenAPI 3.1 documentation generator for Go",
-		Long:    `GoSpec generates OpenAPI 3.1 specifications from Go source code with smart inference, multiple UI themes, and developer portal generation.`,
+		Use:     "apidocs",
+		Short:   "apidocs - Fast OpenAPI 3.1 documentation generator for Go",
+		Long:    `apidocs generates OpenAPI 3.1 specifications from Go source code with smart inference, multiple UI themes, and documentation site generation.`,
 		Version: fmt.Sprintf("%s (%s)", version, commit),
 	}
 
 	// Global flags
-	rootCmd.PersistentFlags().StringP("config", "c", "", "config file (default: gospec.yaml)")
+	rootCmd.PersistentFlags().StringP("config", "c", "", "config file (default: apidocs.yaml)")
 	rootCmd.PersistentFlags().BoolP("verbose", "v", false, "verbose output")
 
 	// Add commands
@@ -44,7 +43,6 @@ func main() {
 		initCmd(),
 		generateCmd(),
 		docsCmd(),
-		portalCmd(),
 		serveCmd(),
 		validateCmd(),
 		exportCmd(),
@@ -60,10 +58,10 @@ func main() {
 func initCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "init",
-		Short: "Create a gospec.yaml configuration file",
-		Long:  `Creates a gospec.yaml configuration file with sensible defaults.`,
-		Example: `  gospec init
-  gospec init --title "My API" --version "2.0.0"`,
+		Short: "Create an apidocs.yaml configuration file",
+		Long:  `Creates an apidocs.yaml configuration file with sensible defaults.`,
+		Example: `  apidocs init
+  apidocs init --title "My API" --version "2.0.0"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runInit(cmd)
 		},
@@ -83,9 +81,9 @@ func generateCmd() *cobra.Command {
 		Use:   "generate [packages...]",
 		Short: "Generate OpenAPI specification from Go source",
 		Long:  `Analyzes Go source code and generates an OpenAPI 3.1 specification.`,
-		Example: `  gospec generate ./...
-  gospec generate ./cmd/api/... -o openapi.yaml
-  gospec generate ./internal/handlers/... --config gospec.yaml`,
+		Example: `  apidocs generate ./...
+  apidocs generate ./cmd/api/... -o openapi.yaml
+  apidocs generate ./internal/handlers/... --config apidocs.yaml`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(cmd.Flag("config").Value.String())
@@ -111,14 +109,16 @@ func docsCmd() *cobra.Command {
 	var (
 		output string
 		theme  string
+		guides []string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "docs [packages...]",
 		Short: "Generate documentation site",
-		Long:  `Generates a static documentation site with the specified theme.`,
-		Example: `  gospec docs ./... -o ./docs --theme scalar
-  gospec docs ./cmd/api/... --theme swagger`,
+		Long:  `Generates a static documentation site with the specified theme and optional guides.`,
+		Example: `  apidocs docs ./... -o ./docs
+  apidocs docs ./... --guide "Getting Started:docs/getting-started.md"
+  apidocs docs ./... --guide "Auth:docs/auth.md" --guide "Errors:docs/errors.md"`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(cmd.Flag("config").Value.String())
@@ -134,42 +134,13 @@ func docsCmd() *cobra.Command {
 			}
 
 			verbose, _ := cmd.Flags().GetBool("verbose")
-			return runDocs(cfg, args, verbose)
+			return runDocs(cfg, args, guides, verbose)
 		},
 	}
 
 	cmd.Flags().StringVarP(&output, "output", "o", "./docs", "output directory")
 	cmd.Flags().StringVar(&theme, "theme", "scalar", "UI theme (swagger, scalar, redoc, minimal)")
-
-	return cmd
-}
-
-func portalCmd() *cobra.Command {
-	var output string
-
-	cmd := &cobra.Command{
-		Use:   "portal [packages...]",
-		Short: "Generate a multi-page developer portal",
-		Long:  `Generates a complete developer documentation portal with guides, changelog, and API reference.`,
-		Example: `  gospec portal ./... -o ./portal
-  gospec portal ./cmd/api/... --config gospec.yaml`,
-		Args: cobra.MinimumNArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := config.Load(cmd.Flag("config").Value.String())
-			if err != nil {
-				return fmt.Errorf("failed to load config: %w", err)
-			}
-
-			if output != "" {
-				cfg.Portal.Output = output
-			}
-
-			verbose, _ := cmd.Flags().GetBool("verbose")
-			return runPortal(cfg, args, verbose)
-		},
-	}
-
-	cmd.Flags().StringVarP(&output, "output", "o", "./portal", "output directory")
+	cmd.Flags().StringArrayVar(&guides, "guide", nil, "add a guide (format: 'Title:path/to/file.md')")
 
 	return cmd
 }
@@ -184,8 +155,8 @@ func serveCmd() *cobra.Command {
 		Use:   "serve [packages...]",
 		Short: "Start development server with hot reload",
 		Long:  `Starts a local server that watches for changes and regenerates documentation.`,
-		Example: `  gospec serve ./... --port 8080
-  gospec serve ./cmd/api/... --hot-reload`,
+		Example: `  apidocs serve ./... --port 8080
+  apidocs serve ./cmd/api/... --hot-reload`,
 		Args: cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := config.Load(cmd.Flag("config").Value.String())
@@ -208,8 +179,8 @@ func validateCmd() *cobra.Command {
 		Use:   "validate <spec-file>",
 		Short: "Validate an OpenAPI specification",
 		Long:  `Validates an OpenAPI specification file against the OpenAPI 3.1 schema.`,
-		Example: `  gospec validate openapi.yaml
-  gospec validate ./docs/openapi.json`,
+		Example: `  apidocs validate openapi.yaml
+  apidocs validate ./docs/openapi.json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runValidate(args[0])
@@ -229,8 +200,8 @@ func exportCmd() *cobra.Command {
 		Use:   "export <spec-file>",
 		Short: "Export to other formats",
 		Long:  `Exports an OpenAPI spec to Postman Collection or TypeScript types.`,
-		Example: `  gospec export openapi.yaml --format postman -o collection.json
-  gospec export openapi.yaml --format typescript -o types.ts`,
+		Example: `  apidocs export openapi.yaml --format postman -o collection.json
+  apidocs export openapi.yaml --format typescript -o types.ts`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runExport(args[0], format, output)
@@ -249,8 +220,8 @@ func migrateCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "migrate [packages...]",
 		Short:   "Migrate from another documentation tool",
-		Long:    `Converts comments from swaggo or other tools to GoSpec format.`,
-		Example: `  gospec migrate --from swaggo ./...`,
+		Long:    `Converts comments from swaggo or other tools to apidocs format.`,
+		Example: `  apidocs migrate --from swaggo ./...`,
 		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runMigrate(from, args)
@@ -280,7 +251,7 @@ func runGenerate(cfg *config.Config, packages []string, verbose bool) error {
 		Patterns: packages,
 		Dir:      wd,
 		UseCache: true,
-		CacheDir: filepath.Join(wd, ".gospec-cache"),
+		CacheDir: filepath.Join(wd, ".apidocs-cache"),
 		Verbose:  verbose,
 	})
 
@@ -348,7 +319,7 @@ func runGenerate(cfg *config.Config, packages []string, verbose bool) error {
 	return nil
 }
 
-func runDocs(cfg *config.Config, packages []string, verbose bool) error {
+func runDocs(cfg *config.Config, packages []string, guides []string, verbose bool) error {
 	start := time.Now()
 
 	fmt.Printf("Analyzing packages: %v\n", packages)
@@ -364,7 +335,7 @@ func runDocs(cfg *config.Config, packages []string, verbose bool) error {
 		Patterns: packages,
 		Dir:      wd,
 		UseCache: true,
-		CacheDir: filepath.Join(wd, ".gospec-cache"),
+		CacheDir: filepath.Join(wd, ".apidocs-cache"),
 		Verbose:  verbose,
 	})
 
@@ -392,6 +363,21 @@ func runDocs(cfg *config.Config, packages []string, verbose bool) error {
 	fmt.Printf("\nGenerating documentation...\n")
 
 	engine := templates.NewEngine(cfg, doc)
+
+	// Add guides from command line
+	for _, g := range guides {
+		parts := strings.SplitN(g, ":", 2)
+		if len(parts) != 2 {
+			return fmt.Errorf("invalid guide format: %q (expected 'Title:path/to/file.md')", g)
+		}
+		title := strings.TrimSpace(parts[0])
+		path := strings.TrimSpace(parts[1])
+
+		if err := engine.AddGuide(title, path); err != nil {
+			return fmt.Errorf("failed to add guide %q: %w", title, err)
+		}
+		fmt.Printf("  Added guide: %s\n", title)
+	}
 
 	// Determine output path
 	outputDir := cfg.Docs.Output
@@ -421,100 +407,9 @@ func runDocs(cfg *config.Config, packages []string, verbose bool) error {
 	fmt.Printf("  %s\n", specPath)
 	fmt.Printf("\n  Endpoints: %d\n", result.Stats.EndpointsFound)
 	fmt.Printf("  Schemas: %d\n", result.Stats.SchemasGenerated)
-	fmt.Printf("  Duration: %s\n", time.Since(start).Round(time.Millisecond))
-
-	return nil
-}
-
-func runPortal(cfg *config.Config, packages []string, verbose bool) error {
-	start := time.Now()
-
-	fmt.Printf("Analyzing packages: %v\n", packages)
-
-	// Get working directory
-	wd, err := os.Getwd()
-	if err != nil {
-		return fmt.Errorf("failed to get working directory: %w", err)
-	}
-
-	// Create analyzer
-	a := analyzer.New(analyzer.AnalyzerOptions{
-		Patterns: packages,
-		Dir:      wd,
-		UseCache: true,
-		CacheDir: filepath.Join(wd, ".gospec-cache"),
-		Verbose:  verbose,
-	})
-
-	// Register router detectors
-	a.RegisterRouter(router.NewFiberDetector())
-	a.RegisterRouter(router.NewGinDetector())
-	a.RegisterRouter(router.NewEchoDetector())
-	a.RegisterRouter(router.NewChiDetector())
-	a.RegisterRouter(router.NewNetHTTPDetector())
-
-	// Run analysis
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-	defer cancel()
-
-	result, err := a.Analyze(ctx)
-	if err != nil {
-		return fmt.Errorf("analysis failed: %w", err)
-	}
-
-	// Build OpenAPI spec
-	builder := spec.NewBuilder(cfg, result)
-	doc := builder.Build()
-
-	// Generate portal
-	fmt.Printf("\nGenerating developer portal...\n")
-
-	gen := portal.NewGenerator(cfg, doc)
-
-	// Determine output path
-	outputDir := cfg.Portal.Output
-	if outputDir == "" {
-		outputDir = "./portal"
-	}
-
-	// Convert config guides to portal guides
-	var guides []portal.GuideConfig
-	for i, g := range cfg.Portal.Guides {
-		guides = append(guides, portal.GuideConfig{
-			Title: g.Title,
-			Path:  g.Path,
-			Order: i,
-		})
-	}
-
-	portalCfg := portal.PortalConfig{
-		OutputDir:        outputDir,
-		Guides:           guides,
-		ChangelogEnabled: cfg.Portal.Changelog.Enabled,
-		ChangelogSource:  cfg.Portal.Changelog.Source,
-		Logo:             cfg.Docs.Logo,
-		Favicon:          cfg.Docs.Favicon,
-		CustomCSS:        cfg.Docs.CustomCSS,
-		PrimaryColor:     cfg.Docs.Colors.Primary,
-		Title:            cfg.Info.Title,
-	}
-
-	if err := gen.Generate(portalCfg); err != nil {
-		return fmt.Errorf("failed to generate portal: %w", err)
-	}
-
-	// Print summary
-	fmt.Printf("\nGenerated developer portal:\n")
-	fmt.Printf("  %s/index.html\n", outputDir)
-	fmt.Printf("  %s/reference.html\n", outputDir)
 	if len(guides) > 0 {
-		fmt.Printf("  %s/guides/ (%d guides)\n", outputDir, len(guides))
+		fmt.Printf("  Guides: %d\n", len(guides))
 	}
-	if cfg.Portal.Changelog.Enabled {
-		fmt.Printf("  %s/changelog.html\n", outputDir)
-	}
-	fmt.Printf("\n  Endpoints: %d\n", result.Stats.EndpointsFound)
-	fmt.Printf("  Schemas: %d\n", result.Stats.SchemasGenerated)
 	fmt.Printf("  Duration: %s\n", time.Since(start).Round(time.Millisecond))
 
 	return nil
@@ -524,8 +419,8 @@ func runServe(cfg *config.Config, packages []string, port int, hotReload bool) e
 	fmt.Printf("Starting development server...\n")
 
 	// Generate initial docs to temp directory
-	cfg.Docs.Output = filepath.Join(os.TempDir(), "gospec-serve")
-	if err := runDocs(cfg, packages, false); err != nil {
+	cfg.Docs.Output = filepath.Join(os.TempDir(), "apidocs-serve")
+	if err := runDocs(cfg, packages, nil, false); err != nil {
 		return err
 	}
 
@@ -541,7 +436,7 @@ func runServe(cfg *config.Config, packages []string, port int, hotReload bool) e
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if hotReload && r.URL.Path == "/" {
 			// Regenerate docs on each index request
-			_ = runDocs(cfg, packages, false)
+			_ = runDocs(cfg, packages, nil, false)
 		}
 		http.FileServer(http.Dir(cfg.Docs.Output)).ServeHTTP(w, r)
 	})
@@ -654,10 +549,10 @@ func runMigrate(from string, packages []string) error {
 		fmt.Println(migrator.GenerateReport())
 
 		// Write config file
-		configPath := "gospec.yaml"
+		configPath := "apidocs.yaml"
 		if _, err := os.Stat(configPath); err == nil {
-			fmt.Printf("Warning: %s already exists. Generated config saved to gospec.migrated.yaml\n", configPath)
-			configPath = "gospec.migrated.yaml"
+			fmt.Printf("Warning: %s already exists. Generated config saved to apidocs.migrated.yaml\n", configPath)
+			configPath = "apidocs.migrated.yaml"
 		}
 
 		if err := os.WriteFile(configPath, []byte(report.GeneratedConfig), 0644); err != nil {
@@ -665,7 +560,7 @@ func runMigrate(from string, packages []string) error {
 		}
 
 		fmt.Printf("\nGenerated configuration: %s\n", configPath)
-		fmt.Println("\nNote: GoSpec supports swaggo annotations directly.")
+		fmt.Println("\nNote: apidocs supports swaggo annotations directly.")
 		fmt.Println("Your existing @param, @success, etc. comments will work without changes.")
 
 		return nil
@@ -677,7 +572,7 @@ func runMigrate(from string, packages []string) error {
 
 func runInit(cmd *cobra.Command) error {
 	// Check if config already exists
-	for _, name := range []string{"gospec.yaml", "gospec.yml"} {
+	for _, name := range []string{"apidocs.yaml", "apidocs.yml"} {
 		if _, err := os.Stat(name); err == nil {
 			return fmt.Errorf("%s already exists", name)
 		}
@@ -687,8 +582,8 @@ func runInit(cmd *cobra.Command) error {
 	version, _ := cmd.Flags().GetString("version")
 	description, _ := cmd.Flags().GetString("description")
 
-	configTemplate := `# GoSpec Configuration
-# Documentation: https://github.com/bitnob/gospec
+	configTemplate := `# apidocs Configuration
+# Documentation: https://github.com/bitnob/apidocs
 
 version: "1"
 
@@ -758,15 +653,15 @@ output:
 
 	content := fmt.Sprintf(configTemplate, title, version, description)
 
-	if err := os.WriteFile("gospec.yaml", []byte(content), 0644); err != nil {
+	if err := os.WriteFile("apidocs.yaml", []byte(content), 0644); err != nil {
 		return fmt.Errorf("failed to write config file: %w", err)
 	}
 
-	fmt.Println("Created gospec.yaml")
+	fmt.Println("Created apidocs.yaml")
 	fmt.Println("\nNext steps:")
-	fmt.Println("  1. Edit gospec.yaml to configure your API")
-	fmt.Println("  2. Run 'gospec generate ./...' to generate OpenAPI spec")
-	fmt.Println("  3. Run 'gospec docs ./...' to generate documentation")
+	fmt.Println("  1. Edit apidocs.yaml to configure your API")
+	fmt.Println("  2. Run 'apidocs generate ./...' to generate OpenAPI spec")
+	fmt.Println("  3. Run 'apidocs docs ./...' to generate documentation")
 
 	return nil
 }

@@ -2,12 +2,14 @@ package schema
 
 import (
 	"go/ast"
+	"go/constant"
+	"go/token"
 	"go/types"
 	"reflect"
 	"strconv"
 	"strings"
 
-	"github.com/bitnob/gospec/pkg/analyzer"
+	"github.com/bitnob/apidocs/pkg/analyzer"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -192,6 +194,15 @@ func (g *Generator) namedToSchema(t *types.Named, name string) *analyzer.Schema 
 	underlying := t.Underlying()
 	schema := g.typeToSchema(underlying, typeName)
 
+	// For basic type aliases (string, int, etc.), check for const enum values
+	if schema != nil && (schema.Type == "string" || schema.Type == "integer" || schema.Type == "number") {
+		enumValues := g.extractConstEnumValues(t)
+		if len(enumValues) > 0 {
+			schema.Enum = enumValues
+			schema.Title = typeName
+		}
+	}
+
 	if schema != nil && schema.Type == "object" {
 		// Store named types as components
 		g.schemas[typeName] = schema
@@ -199,6 +210,164 @@ func (g *Generator) namedToSchema(t *types.Named, name string) *analyzer.Schema 
 	}
 
 	return schema
+}
+
+// extractConstEnumValues finds all const values declared with the given named type
+// This supports the idiomatic Go pattern:
+//
+//	type Status string
+//	const (
+//	    StatusPending   Status = "pending"
+//	    StatusActive    Status = "active"
+//	    StatusCompleted Status = "completed"
+//	)
+func (g *Generator) extractConstEnumValues(t *types.Named) []any {
+	if g.pkg == nil {
+		return nil
+	}
+
+	typeName := t.Obj().Name()
+	var values []any
+
+	// Scan all files in the package for const declarations
+	for _, file := range g.pkg.Syntax {
+		for _, decl := range file.Decls {
+			genDecl, ok := decl.(*ast.GenDecl)
+			if !ok || genDecl.Tok != token.CONST {
+				continue
+			}
+
+			// Process each const spec in the block
+			for _, spec := range genDecl.Specs {
+				valueSpec, ok := spec.(*ast.ValueSpec)
+				if !ok {
+					continue
+				}
+
+				// Check if this const has an explicit type matching our target type
+				if valueSpec.Type != nil {
+					if ident, ok := valueSpec.Type.(*ast.Ident); ok && ident.Name == typeName {
+						// Extract values for each name in this spec
+						for i, name := range valueSpec.Names {
+							if name.Name == "_" {
+								continue // Skip blank identifiers
+							}
+							if i < len(valueSpec.Values) {
+								if val := g.extractConstValue(valueSpec.Values[i]); val != nil {
+									values = append(values, val)
+								}
+							}
+						}
+					}
+				} else {
+					// No explicit type - check if the const's type matches via type info
+					for i, name := range valueSpec.Names {
+						if name.Name == "_" {
+							continue
+						}
+						if obj := g.pkg.TypesInfo.Defs[name]; obj != nil {
+							if constObj, ok := obj.(*types.Const); ok {
+								if named, ok := constObj.Type().(*types.Named); ok {
+									if named.Obj().Name() == typeName {
+										if i < len(valueSpec.Values) {
+											if val := g.extractConstValue(valueSpec.Values[i]); val != nil {
+												values = append(values, val)
+											}
+										} else {
+											// iota-style: get value from type info
+											if val := g.extractConstValueFromType(constObj); val != nil {
+												values = append(values, val)
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return values
+}
+
+// extractConstValue extracts the value from a const expression
+func (g *Generator) extractConstValue(expr ast.Expr) any {
+	switch v := expr.(type) {
+	case *ast.BasicLit:
+		// String literal: "pending"
+		if v.Kind == token.STRING {
+			// Remove quotes
+			s := v.Value
+			if len(s) >= 2 {
+				if s[0] == '"' && s[len(s)-1] == '"' {
+					return s[1 : len(s)-1]
+				}
+				if s[0] == '`' && s[len(s)-1] == '`' {
+					return s[1 : len(s)-1]
+				}
+			}
+			return s
+		}
+		// Integer literal
+		if v.Kind == token.INT {
+			if i, err := strconv.ParseInt(v.Value, 0, 64); err == nil {
+				return i
+			}
+		}
+		// Float literal
+		if v.Kind == token.FLOAT {
+			if f, err := strconv.ParseFloat(v.Value, 64); err == nil {
+				return f
+			}
+		}
+	case *ast.Ident:
+		// Could be iota or another const - use type info
+		if obj := g.pkg.TypesInfo.Uses[v]; obj != nil {
+			if constObj, ok := obj.(*types.Const); ok {
+				return g.extractConstValueFromType(constObj)
+			}
+		}
+	case *ast.BinaryExpr:
+		// For iota expressions like `iota + 1`, get evaluated value from type info
+		if tv, ok := g.pkg.TypesInfo.Types[expr]; ok {
+			if tv.Value != nil {
+				return constValueToAny(tv.Value)
+			}
+		}
+	}
+	return nil
+}
+
+// extractConstValueFromType gets the const value from type info
+func (g *Generator) extractConstValueFromType(c *types.Const) any {
+	if c.Val() == nil {
+		return nil
+	}
+	return constValueToAny(c.Val())
+}
+
+// constValueToAny converts a constant.Value to any
+func constValueToAny(v constant.Value) any {
+	switch v.Kind() {
+	case constant.String:
+		return constant.StringVal(v)
+	case constant.Int:
+		if i, ok := constant.Int64Val(v); ok {
+			return i
+		}
+		return v.String()
+	case constant.Float:
+		if f, ok := constant.Float64Val(v); ok {
+			return f
+		}
+		return v.String()
+	case constant.Bool:
+		return constant.BoolVal(v)
+	default:
+		return v.String()
+	}
 }
 
 // sliceToSchema handles slice types

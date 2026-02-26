@@ -5,7 +5,7 @@ import (
 	"go/token"
 	"strings"
 
-	"github.com/bitnob/gospec/pkg/analyzer"
+	"github.com/bitnob/apidocs/pkg/analyzer"
 	"golang.org/x/tools/go/packages"
 )
 

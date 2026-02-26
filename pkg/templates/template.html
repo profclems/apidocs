@@ -3,54 +3,95 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{{.Title}} - API Documentation</title>
+  <title>{{.Title}} - API Reference</title>
   <meta name="description" content="{{.Description}}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
   <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
     :root {
-      --primary: {{.PrimaryColor}};
-      --primary-dark: color-mix(in srgb, var(--primary) 80%, black);
-      --bg: #ffffff;
-      --bg-secondary: #f8fafc;
-      --bg-tertiary: #f1f5f9;
-      --text: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #94a3b8;
-      --border: #e2e8f0;
-      --code-bg: #1e293b;
-      --code-text: #e2e8f0;
-      --success: #10b981;
-      --warning: #f59e0b;
-      --error: #ef4444;
-      --info: #3b82f6;
-      --sidebar-width: 280px;
-      --header-height: 64px;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+
+      /* Colors - Professional, minimal palette */
+      --gray-50: #fafafa;
+      --gray-100: #f4f4f5;
+      --gray-200: #e4e4e7;
+      --gray-300: #d4d4d8;
+      --gray-400: #a1a1aa;
+      --gray-500: #71717a;
+      --gray-600: #52525b;
+      --gray-700: #3f3f46;
+      --gray-800: #27272a;
+      --gray-900: #18181b;
+      --gray-950: #09090b;
+
+      --white: #ffffff;
+      --black: #000000;
+
+      /* Semantic colors */
+      --bg: var(--white);
+      --bg-subtle: var(--gray-50);
+      --bg-muted: var(--gray-100);
+      --border: var(--gray-200);
+      --border-subtle: var(--gray-100);
+      --text: var(--gray-900);
+      --text-secondary: var(--gray-600);
+      --text-muted: var(--gray-500);
+
+      /* Code */
+      --code-bg: var(--gray-950);
+      --code-text: var(--gray-100);
+      --code-comment: var(--gray-500);
+      --code-keyword: #c084fc;
+      --code-string: #4ade80;
+      --code-number: #fbbf24;
+
+      /* Method colors */
+      --get: #10b981;
+      --post: #3b82f6;
+      --put: #f59e0b;
+      --patch: #8b5cf6;
+      --delete: #ef4444;
+
+      /* Layout */
+      --sidebar-width: 260px;
+      --content-width: 640px;
+      --code-width: 480px;
+      --header-height: 56px;
+
+      /* Shadows */
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
     }
 
     .dark {
-      --bg: #0f172a;
-      --bg-secondary: #1e293b;
-      --bg-tertiary: #334155;
-      --text: #f1f5f9;
-      --text-secondary: #cbd5e1;
-      --text-muted: #64748b;
-      --border: #334155;
+      --bg: var(--gray-950);
+      --bg-subtle: var(--gray-900);
+      --bg-muted: var(--gray-800);
+      --border: var(--gray-800);
+      --border-subtle: var(--gray-900);
+      --text: var(--gray-50);
+      --text-secondary: var(--gray-400);
+      --text-muted: var(--gray-500);
     }
 
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
+    html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-height) + 24px); }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 14px;
       line-height: 1.6;
-      overflow-x: hidden;
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
 
-    /* Header */
+    /* ========== HEADER ========== */
     .header {
       position: fixed;
       top: 0;
@@ -63,441 +104,629 @@
       align-items: center;
       padding: 0 24px;
       z-index: 100;
-      gap: 24px;
+      gap: 16px;
     }
 
-    .logo {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--text);
-      text-decoration: none;
+    .header-logo {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 15px;
     }
 
-    .logo img {
-      height: 32px;
+    .header-logo img { height: 24px; }
+
+    .header-nav {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: 24px;
     }
 
-    .search-container {
+    .header-nav a {
+      padding: 6px 12px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      border-radius: 6px;
+      transition: color 0.15s, background 0.15s;
+    }
+
+    .header-nav a:hover { color: var(--text); background: var(--bg-muted); }
+    .header-nav a.active { color: var(--text); background: var(--bg-muted); }
+
+    .header-search {
       flex: 1;
-      max-width: 400px;
+      max-width: 320px;
+      margin-left: auto;
     }
 
-    .search {
+    .search-input {
       width: 100%;
-      padding: 10px 16px;
+      height: 36px;
+      padding: 0 12px 0 36px;
+      background: var(--bg-subtle);
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--bg-secondary);
+      font-size: 13px;
       color: var(--text);
-      font-size: 0.875rem;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
+      transition: border-color 0.15s, box-shadow 0.15s;
     }
 
-    .search:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 20%, transparent);
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-input:focus { border-color: var(--gray-400); box-shadow: 0 0 0 3px var(--gray-100); }
+    .dark .search-input:focus { box-shadow: 0 0 0 3px var(--gray-800); }
+
+    .search-wrapper {
+      position: relative;
     }
 
-    .search::placeholder {
+    .search-wrapper svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-kbd {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 2px 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: var(--font-mono);
       color: var(--text-muted);
     }
 
     .header-actions {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
-    .version-badge {
-      padding: 4px 10px;
-      background: var(--bg-tertiary);
-      border-radius: 6px;
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--text-secondary);
-    }
-
-    .theme-toggle {
+    .header-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
       background: none;
-      border: none;
-      cursor: pointer;
-      padding: 8px;
+      border: 1px solid var(--border);
       border-radius: 8px;
       color: var(--text-secondary);
-      transition: background 0.2s;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
 
-    .theme-toggle:hover {
-      background: var(--bg-tertiary);
+    .header-btn:hover { background: var(--bg-muted); color: var(--text); }
+
+    /* ========== LAYOUT ========== */
+    .layout {
+      display: flex;
+      padding-top: var(--header-height);
     }
 
-    .icon-sun, .icon-moon { display: none; }
-    body:not(.dark) .icon-sun { display: block; }
-    .dark .icon-moon { display: block; }
-
-    /* Sidebar */
+    /* ========== SIDEBAR ========== */
     .sidebar {
       position: fixed;
-      left: 0;
       top: var(--header-height);
+      left: 0;
       bottom: 0;
       width: var(--sidebar-width);
-      background: var(--bg-secondary);
+      background: var(--bg);
       border-right: 1px solid var(--border);
       overflow-y: auto;
       padding: 16px 0;
+      z-index: 50;
     }
 
-    .sidebar-group {
-      margin-bottom: 8px;
+    .sidebar-section {
+      padding: 0 12px;
+      margin-bottom: 24px;
     }
 
-    .sidebar-group-title {
-      padding: 8px 20px;
-      font-size: 0.7rem;
+    .sidebar-title {
+      padding: 8px 12px;
+      font-size: 11px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--text-muted);
+    }
+
+    .sidebar-group {
+      margin-bottom: 4px;
+    }
+
+    .sidebar-group-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background 0.15s;
+    }
+
+    .sidebar-group-header:hover { background: var(--bg-subtle); }
+
+    .sidebar-group-header svg {
+      color: var(--text-muted);
+      transition: transform 0.15s;
+    }
+
+    .sidebar-group.collapsed .sidebar-group-header svg { transform: rotate(-90deg); }
+    .sidebar-group.collapsed .sidebar-items { display: none; }
+
+    .sidebar-items {
+      margin-top: 2px;
     }
 
     .sidebar-item {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 20px;
+      gap: 8px;
+      padding: 6px 12px 6px 20px;
+      font-size: 13px;
       color: var(--text-secondary);
       text-decoration: none;
-      font-size: 0.875rem;
+      border-radius: 6px;
       transition: background 0.15s, color 0.15s;
-      cursor: pointer;
     }
 
-    .sidebar-item:hover {
-      background: var(--bg-tertiary);
-      color: var(--text);
-    }
-
-    .sidebar-item.active {
-      background: color-mix(in srgb, var(--primary) 10%, transparent);
-      color: var(--primary);
-      font-weight: 500;
-    }
+    .sidebar-item:hover { background: var(--bg-subtle); color: var(--text); }
+    .sidebar-item.active { background: var(--bg-muted); color: var(--text); font-weight: 500; }
 
     .sidebar-method {
-      font-size: 0.65rem;
-      font-weight: 700;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
       padding: 2px 6px;
       border-radius: 4px;
       text-transform: uppercase;
-      min-width: 52px;
+      min-width: 42px;
       text-align: center;
     }
 
-    /* Main Content */
+    .sidebar-method.get { background: color-mix(in srgb, var(--get) 15%, transparent); color: var(--get); }
+    .sidebar-method.post { background: color-mix(in srgb, var(--post) 15%, transparent); color: var(--post); }
+    .sidebar-method.put { background: color-mix(in srgb, var(--put) 15%, transparent); color: var(--put); }
+    .sidebar-method.patch { background: color-mix(in srgb, var(--patch) 15%, transparent); color: var(--patch); }
+    .sidebar-method.delete { background: color-mix(in srgb, var(--delete) 15%, transparent); color: var(--delete); }
+
+    .sidebar-path {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* ========== MAIN CONTENT ========== */
     .main {
+      flex: 1;
       margin-left: var(--sidebar-width);
-      margin-top: var(--header-height);
-      min-height: calc(100vh - var(--header-height));
+      min-width: 0;
+    }
+
+    .content-wrapper {
+      display: flex;
+      max-width: calc(var(--content-width) + var(--code-width) + 48px);
+      margin: 0 auto;
     }
 
     .content {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 40px;
+      flex: 1;
+      max-width: var(--content-width);
+      padding: 48px 24px;
     }
 
-    /* Hero Section */
-    .hero {
-      margin-bottom: 48px;
-      padding-bottom: 32px;
-      border-bottom: 1px solid var(--border);
+    .code-column {
+      width: var(--code-width);
+      padding: 48px 24px 48px 0;
+      position: sticky;
+      top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow-y: auto;
     }
 
-    .hero h1 {
-      font-size: 2.5rem;
-      font-weight: 700;
-      margin-bottom: 12px;
-      color: var(--text);
-    }
-
-    .hero p {
-      font-size: 1.125rem;
-      color: var(--text-secondary);
-      max-width: 600px;
-    }
-
-    .servers {
-      margin-top: 24px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .server {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 14px;
-      background: var(--bg-tertiary);
-      border-radius: 8px;
-      font-size: 0.875rem;
-    }
-
-    .server-url {
-      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
-      color: var(--primary);
-    }
-
-    /* Endpoint Section */
-    .endpoint-section {
+    /* ========== SECTIONS ========== */
+    .section {
       margin-bottom: 64px;
+      scroll-margin-top: calc(var(--header-height) + 32px);
     }
 
-    .group-title {
-      font-size: 1.5rem;
-      font-weight: 700;
-      margin-bottom: 8px;
-      color: var(--text);
-    }
-
-    .group-description {
-      color: var(--text-secondary);
+    .section-header {
       margin-bottom: 24px;
     }
 
-    .endpoint {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      margin-bottom: 16px;
-      overflow: hidden;
+    .section-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
     }
+
+    .section-desc {
+      font-size: 15px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* ========== ENDPOINT CARD ========== */
+    .endpoint {
+      margin-bottom: 32px;
+      padding-bottom: 32px;
+      border-bottom: 1px solid var(--border);
+      scroll-margin-top: calc(var(--header-height) + 32px);
+    }
+
+    .endpoint:last-child { border-bottom: none; padding-bottom: 0; }
 
     .endpoint-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 12px;
-      padding: 16px 20px;
-      cursor: pointer;
-      transition: background 0.15s;
-    }
-
-    .endpoint-header:hover {
-      background: var(--bg-tertiary);
+      margin-bottom: 16px;
     }
 
     .method-badge {
-      font-size: 0.75rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
       text-transform: uppercase;
-      min-width: 64px;
-      text-align: center;
+      flex-shrink: 0;
     }
 
-    .method-get { background: #dcfce7; color: #166534; }
-    .method-post { background: #dbeafe; color: #1e40af; }
-    .method-put { background: #fef3c7; color: #92400e; }
-    .method-delete { background: #fee2e2; color: #991b1b; }
-    .method-patch { background: #f3e8ff; color: #6b21a8; }
-    .method-default { background: var(--bg-tertiary); color: var(--text-secondary); }
-
-    .dark .method-get { background: #166534; color: #dcfce7; }
-    .dark .method-post { background: #1e40af; color: #dbeafe; }
-    .dark .method-put { background: #92400e; color: #fef3c7; }
-    .dark .method-delete { background: #991b1b; color: #fee2e2; }
-    .dark .method-patch { background: #6b21a8; color: #f3e8ff; }
+    .method-badge.get { background: var(--get); color: white; }
+    .method-badge.post { background: var(--post); color: white; }
+    .method-badge.put { background: var(--put); color: white; }
+    .method-badge.patch { background: var(--patch); color: white; }
+    .method-badge.delete { background: var(--delete); color: white; }
 
     .endpoint-path {
-      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
-      font-size: 0.9rem;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 500;
       color: var(--text);
-      flex: 1;
+      padding-top: 2px;
+      word-break: break-all;
     }
 
     .endpoint-path .param {
-      color: var(--primary);
-    }
-
-    .endpoint-summary {
-      font-size: 0.875rem;
-      color: var(--text-secondary);
-    }
-
-    .endpoint-toggle {
       color: var(--text-muted);
-      transition: transform 0.2s;
     }
 
-    .endpoint.open .endpoint-toggle {
-      transform: rotate(180deg);
+    .endpoint-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 8px;
     }
 
-    .endpoint-body {
-      display: none;
-      padding: 0 20px 20px;
-      border-top: 1px solid var(--border);
-    }
-
-    .endpoint.open .endpoint-body {
-      display: block;
-    }
-
-    .endpoint-description {
-      padding: 16px 0;
+    .endpoint-desc {
+      font-size: 14px;
       color: var(--text-secondary);
+      line-height: 1.6;
     }
 
-    /* Parameters */
-    .section-title {
-      font-size: 0.875rem;
+    .deprecated-badge {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      background: var(--gray-200);
+      color: var(--gray-600);
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .dark .deprecated-badge { background: var(--gray-700); color: var(--gray-300); }
+
+    /* ========== SUBSECTIONS ========== */
+    .subsection {
+      margin-top: 24px;
+    }
+
+    .subsection-title {
+      font-size: 12px;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
       color: var(--text-muted);
-      margin: 24px 0 12px;
+      margin-bottom: 12px;
     }
 
-    .params-table {
-      width: 100%;
-      border-collapse: collapse;
+    /* ========== PARAMETERS ========== */
+    .param-list {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
     }
 
-    .params-table th,
-    .params-table td {
-      padding: 12px;
-      text-align: left;
+    .param-item {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 16px;
+      padding: 12px 16px;
       border-bottom: 1px solid var(--border);
+      font-size: 13px;
     }
 
-    .params-table th {
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      color: var(--text-muted);
-      background: var(--bg-tertiary);
+    .param-item:last-child { border-bottom: none; }
+    .param-item:nth-child(odd) { background: var(--bg-subtle); }
+
+    .param-name-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
     .param-name {
-      font-family: 'SF Mono', Monaco, monospace;
-      font-size: 0.875rem;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
       color: var(--text);
     }
 
-    .param-required {
-      color: var(--error);
-      font-size: 0.75rem;
-      margin-left: 4px;
+    .param-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
 
     .param-type {
-      font-size: 0.8rem;
+      font-size: 11px;
       color: var(--text-muted);
-      background: var(--bg-tertiary);
-      padding: 2px 8px;
+      font-family: var(--font-mono);
+    }
+
+    .param-enum {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .enum-value {
+      display: inline-block;
+      padding: 2px 6px;
+      background: var(--gray-800);
+      border: 1px solid var(--gray-700);
       border-radius: 4px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--primary);
+    }
+
+    .enum-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .array-type-indicator {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 8px;
+    }
+
+    .array-type-indicator .param-type {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--primary);
+    }
+
+    .param-required {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--delete);
+      text-transform: uppercase;
     }
 
     .param-in {
-      font-size: 0.75rem;
+      font-size: 10px;
+      padding: 1px 4px;
+      background: var(--bg-muted);
+      border-radius: 3px;
       color: var(--text-muted);
     }
 
-    /* Code Blocks */
+    .param-desc {
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .nested-properties {
+      margin-top: 8px;
+      margin-left: 16px;
+      padding-left: 12px;
+      border-left: 2px solid var(--border);
+    }
+
+    .param-item.nested {
+      padding: 6px 0;
+    }
+
+    .param-item.nested:first-child {
+      padding-top: 0;
+    }
+
+    /* ========== RESPONSES ========== */
+    .response-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .response-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+
+    .response-card:hover {
+      border-color: var(--gray-300);
+    }
+
+    .dark .response-card:hover {
+      border-color: var(--gray-600);
+    }
+
+    .response-card.open {
+      border-color: var(--gray-400);
+    }
+
+    .response-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .response-header:hover {
+      background: var(--bg-muted);
+    }
+
+    .response-code {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 12px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .response-code.success { background: color-mix(in srgb, var(--get) 15%, transparent); color: var(--get); }
+    .response-code.redirect { background: color-mix(in srgb, var(--post) 15%, transparent); color: var(--post); }
+    .response-code.client-error { background: color-mix(in srgb, var(--put) 15%, transparent); color: var(--put); }
+    .response-code.server-error { background: color-mix(in srgb, var(--delete) 15%, transparent); color: var(--delete); }
+
+    .response-desc {
+      flex: 1;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+
+    .response-toggle {
+      color: var(--text-muted);
+      transition: transform 0.15s;
+      flex-shrink: 0;
+    }
+
+    .response-card.open .response-toggle {
+      transform: rotate(180deg);
+    }
+
+    .response-body {
+      display: none;
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+    }
+
+    .response-card.open .response-body {
+      display: block;
+    }
+
+    .response-content-type {
+      display: inline-block;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      padding: 2px 6px;
+      background: var(--bg-muted);
+      border-radius: 4px;
+      margin-bottom: 12px;
+    }
+
+    .response-no-content {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    /* ========== CODE BLOCKS ========== */
+    .code-section {
+      margin-bottom: 24px;
+    }
+
     .code-block {
       background: var(--code-bg);
       border-radius: 8px;
       overflow: hidden;
-      margin: 12px 0;
     }
 
     .code-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 16px;
-      background: rgba(0,0,0,0.2);
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.05);
       border-bottom: 1px solid rgba(255,255,255,0.1);
-    }
-
-    .code-title {
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: var(--code-text);
-      opacity: 0.7;
-    }
-
-    /* Code Samples */
-    .code-samples {
-      margin-top: 16px;
     }
 
     .code-tabs {
       display: flex;
-      gap: 4px;
-      margin-bottom: 0;
-      background: var(--bg-tertiary);
-      padding: 4px;
-      border-radius: 8px 8px 0 0;
+      gap: 2px;
     }
 
     .code-tab {
-      padding: 8px 16px;
-      border: none;
+      padding: 4px 10px;
       background: transparent;
-      color: var(--text-secondary);
-      font-size: 0.8125rem;
-      font-weight: 500;
-      cursor: pointer;
-      border-radius: 6px;
-      transition: all 0.2s;
-    }
-
-    .code-tab:hover {
-      background: var(--bg-secondary);
-      color: var(--text);
-    }
-
-    .code-tab.active {
-      background: var(--code-bg);
-      color: var(--code-text);
-    }
-
-    .code-samples .code-block {
-      border-radius: 0 0 8px 8px;
-      margin-top: 0;
-    }
-
-    .code-sample {
-      display: none;
-    }
-
-    .code-sample.active {
-      display: block;
-    }
-
-    .copy-btn {
-      background: none;
       border: none;
-      color: var(--code-text);
-      opacity: 0.5;
-      cursor: pointer;
-      padding: 4px 8px;
       border-radius: 4px;
-      font-size: 0.75rem;
-      transition: opacity 0.2s, background 0.2s;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--gray-400);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
     }
 
-    .copy-btn:hover {
-      opacity: 1;
-      background: rgba(255,255,255,0.1);
+    .code-tab:hover { color: var(--gray-200); }
+    .code-tab.active { background: rgba(255,255,255,0.1); color: var(--gray-100); }
+
+    .code-actions {
+      display: flex;
+      gap: 4px;
     }
+
+    .code-btn {
+      padding: 4px 8px;
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      font-size: 11px;
+      color: var(--gray-400);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .code-btn:hover { background: rgba(255,255,255,0.1); color: var(--gray-200); }
 
     .code-content {
       padding: 16px;
@@ -506,76 +735,103 @@
 
     .code-content pre {
       margin: 0;
-      font-family: 'SF Mono', Monaco, 'Cascadia Code', monospace;
-      font-size: 0.85rem;
+      font-family: var(--font-mono);
+      font-size: 12px;
       line-height: 1.6;
       color: var(--code-text);
     }
 
-    /* Response Codes */
-    .responses {
-      display: grid;
-      gap: 12px;
+    .code-sample { display: none; }
+    .code-sample.active { display: block; }
+
+    /* ========== REQUEST/RESPONSE EXAMPLE ========== */
+    .code-column-header {
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
     }
 
-    .response {
+    .code-column-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      font-family: var(--font-mono);
+    }
+
+    .example-section {
+      margin-bottom: 24px;
+    }
+
+    .example-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--gray-400);
+      margin-bottom: 8px;
+    }
+
+    .content-type-badge {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--gray-400);
+    }
+
+    .response-selector {
+      margin-bottom: 8px;
+    }
+
+    .response-selector select {
+      width: 100%;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      font-family: var(--font-mono);
+      color: var(--text);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .response-selector select:focus {
+      border-color: var(--gray-400);
+    }
+
+    .dark .response-selector select {
+      background: var(--gray-800);
+      border-color: var(--gray-700);
+    }
+
+    .response-status {
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .response-status.success { color: var(--get); }
+    .response-status.client-error { color: var(--put); }
+    .response-status.server-error { color: var(--delete); }
+
+    /* Prism overrides */
+    .code-content pre[class*="language-"],
+    .code-content code[class*="language-"] {
+      background: transparent;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .code-block pre[class*="language-"] {
+      background: transparent;
+    }
+
+    /* ========== SCHEMAS ========== */
+    .schema-card {
       border: 1px solid var(--border);
       border-radius: 8px;
-      overflow: hidden;
-    }
-
-    .response-header {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 12px 16px;
-      background: var(--bg-tertiary);
-      cursor: pointer;
-    }
-
-    .status-code {
-      font-family: 'SF Mono', Monaco, monospace;
-      font-weight: 700;
-      font-size: 0.875rem;
-      padding: 2px 8px;
-      border-radius: 4px;
-    }
-
-    .status-2xx { background: #dcfce7; color: #166534; }
-    .status-3xx { background: #dbeafe; color: #1e40af; }
-    .status-4xx { background: #fef3c7; color: #92400e; }
-    .status-5xx { background: #fee2e2; color: #991b1b; }
-
-    .dark .status-2xx { background: #166534; color: #dcfce7; }
-    .dark .status-3xx { background: #1e40af; color: #dbeafe; }
-    .dark .status-4xx { background: #92400e; color: #fef3c7; }
-    .dark .status-5xx { background: #991b1b; color: #fee2e2; }
-
-    .response-desc {
-      font-size: 0.875rem;
-      color: var(--text-secondary);
-    }
-
-    .response-body {
-      display: none;
-      padding: 0 16px 16px;
-    }
-
-    .response.open .response-body {
-      display: block;
-    }
-
-    /* Schemas */
-    .schema-section {
-      margin-top: 64px;
-      padding-top: 32px;
-      border-top: 1px solid var(--border);
-    }
-
-    .schema-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: 12px;
       margin-bottom: 16px;
       overflow: hidden;
     }
@@ -584,309 +840,1611 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 16px 20px;
+      padding: 12px 16px;
+      background: var(--bg-subtle);
       cursor: pointer;
-      transition: background 0.15s;
+      user-select: none;
     }
 
-    .schema-header:hover {
-      background: var(--bg-tertiary);
-    }
+    .schema-header:hover { background: var(--bg-muted); }
 
     .schema-name {
-      font-family: 'SF Mono', Monaco, monospace;
-      font-size: 1rem;
+      font-family: var(--font-mono);
+      font-size: 14px;
       font-weight: 600;
       color: var(--text);
     }
+
+    .schema-toggle {
+      color: var(--text-muted);
+      transition: transform 0.15s;
+    }
+
+    .schema-card.open .schema-toggle { transform: rotate(180deg); }
 
     .schema-body {
       display: none;
-      padding: 0 20px 20px;
+      padding: 16px;
       border-top: 1px solid var(--border);
     }
 
-    .schema-card.open .schema-body {
+    .schema-card.open .schema-body { display: block; }
+
+    /* ========== TAB PANELS ========== */
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
       display: block;
     }
 
-    /* Mobile */
-    .mobile-menu-btn {
-      display: none;
-      background: none;
-      border: none;
-      cursor: pointer;
-      padding: 8px;
+    /* ========== GUIDE CONTENT ========== */
+    .guide-content {
+      max-width: 720px;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--text-secondary);
+    }
+
+    .guide-content h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      line-height: 1.3;
+    }
+
+    .guide-content h2 {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 40px;
+      margin-bottom: 16px;
+    }
+
+    .guide-content h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 32px;
+      margin-bottom: 12px;
+    }
+
+    .guide-content p {
+      margin-bottom: 16px;
+    }
+
+    .guide-content a {
+      color: var(--post);
+      text-decoration: none;
+    }
+
+    .guide-content a:hover {
+      text-decoration: underline;
+    }
+
+    .guide-content ul, .guide-content ol {
+      margin-bottom: 16px;
+      padding-left: 24px;
+    }
+
+    .guide-content li {
+      margin-bottom: 8px;
+    }
+
+    .guide-content code {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      background: var(--bg-muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .guide-content pre {
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      margin: 24px 0;
+    }
+
+    .guide-content pre code {
+      background: transparent;
+      padding: 0;
+    }
+
+    .guide-content blockquote {
+      margin: 24px 0;
+      padding: 16px 20px;
+      background: var(--bg-subtle);
+      border-left: 3px solid var(--border);
+      border-radius: 0 6px 6px 0;
+    }
+
+    .guide-content blockquote p {
+      margin: 0;
+    }
+
+    .guide-content table {
+      width: 100%;
+      margin: 24px 0;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .guide-content th {
+      text-align: left;
+      padding: 10px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
       color: var(--text);
     }
 
-    @media (max-width: 768px) {
-      .sidebar {
-        transform: translateX(-100%);
-        transition: transform 0.3s;
-        z-index: 99;
+    .guide-content td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .guide-content img {
+      max-width: 100%;
+      border-radius: 8px;
+      margin: 24px 0;
+    }
+
+    .guide-content hr {
+      border: none;
+      height: 1px;
+      background: var(--border);
+      margin: 40px 0;
+    }
+
+    /* ========== GUIDE SIDEBAR ========== */
+    .guide-sidebar {
+      position: fixed;
+      top: var(--header-height);
+      left: 0;
+      bottom: 0;
+      width: var(--sidebar-width);
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 16px 0;
+      z-index: 50;
+      display: none;
+    }
+
+    .guide-sidebar.active {
+      display: block;
+    }
+
+    .guide-nav-section {
+      padding: 0 12px;
+      margin-bottom: 24px;
+    }
+
+    .guide-nav-title {
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .guide-nav-item {
+      display: block;
+      padding: 8px 12px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13px;
+      border-radius: 6px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .guide-nav-item:hover {
+      background: var(--bg-muted);
+      color: var(--text);
+    }
+
+    .guide-nav-item.active {
+      background: var(--bg-muted);
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .guide-nav-toc {
+      padding-left: 12px;
+      margin-top: 4px;
+    }
+
+    .guide-nav-toc-item {
+      display: block;
+      padding: 4px 12px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 12px;
+      border-left: 1px solid var(--border);
+      transition: color 0.15s, border-color 0.15s;
+    }
+
+    .guide-nav-toc-item:hover {
+      color: var(--text-secondary);
+    }
+
+    .guide-nav-toc-item.active {
+      color: var(--text);
+      border-left-color: var(--text);
+    }
+
+    /* ========== RIGHT COLUMN (TOC) ========== */
+    .toc-column {
+      position: fixed;
+      top: var(--header-height);
+      right: 0;
+      bottom: 0;
+      width: var(--code-width);
+      background: var(--bg-subtle);
+      border-left: 1px solid var(--border);
+      padding: 24px;
+      overflow-y: auto;
+      display: none;
+    }
+
+    .toc-column.active {
+      display: block;
+    }
+
+    .toc-column-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .toc-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .toc-item {
+      margin-bottom: 2px;
+    }
+
+    .toc-link {
+      display: block;
+      padding: 6px 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      text-decoration: none;
+      transition: color 0.15s;
+      line-height: 1.4;
+      border-left: 2px solid transparent;
+      padding-left: 12px;
+      margin-left: -12px;
+    }
+
+    .toc-link:hover {
+      color: var(--text);
+    }
+
+    .toc-link.active {
+      color: var(--text);
+      border-left-color: var(--text);
+      font-weight: 500;
+    }
+
+    .toc-link.level-2 {
+      padding-left: 24px;
+    }
+
+    .toc-link.level-3 {
+      padding-left: 36px;
+      font-size: 12px;
+    }
+
+    .guide-description {
+      font-size: 16px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      line-height: 1.5;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* ========== FOOTER ========== */
+    .footer {
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer a {
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .footer a:hover { text-decoration: underline; }
+
+    /* ========== UTILITIES ========== */
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      border: 0;
+    }
+
+    /* ========== SCROLLBAR ========== */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--gray-400); }
+    .dark ::-webkit-scrollbar-thumb { background: var(--gray-700); }
+    .dark ::-webkit-scrollbar-thumb:hover { background: var(--gray-600); }
+
+    /* ========== RESPONSIVE ========== */
+    @media (max-width: 1400px) {
+      :root {
+        --code-width: 380px;
+      }
+    }
+
+    @media (max-width: 1200px) {
+      .code-column { display: none; }
+      .toc-column { display: none !important; }
+      .toc-column.mobile-open {
+        display: block !important;
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 280px;
+        z-index: 200;
+        box-shadow: -2px 0 8px rgba(0,0,0,0.15);
+        padding-top: 60px;
+      }
+      .content { max-width: 100%; }
+      .main { margin-right: 0; }
+
+      /* Mobile TOC toggle button */
+      .mobile-toc-toggle {
+        display: flex !important;
+        position: fixed;
+        bottom: 24px;
+        right: 24px;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--primary);
+        color: white;
+        border: none;
+        cursor: pointer;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        z-index: 150;
+        transition: transform 0.2s, background 0.2s;
+      }
+      .mobile-toc-toggle:hover {
+        transform: scale(1.05);
+      }
+      .mobile-toc-toggle:active {
+        transform: scale(0.95);
       }
 
-      .sidebar.open {
-        transform: translateX(0);
+      /* Mobile TOC header with close button */
+      .mobile-toc-header {
+        display: flex !important;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 56px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg-subtle);
+      }
+      .mobile-toc-header-title {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .mobile-toc-close {
+        width: 32px;
+        height: 32px;
+        border: none;
+        background: none;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 6px;
+        color: var(--text-secondary);
+      }
+      .mobile-toc-close:hover {
+        background: var(--bg-muted);
+        color: var(--text);
       }
 
-      .main {
-        margin-left: 0;
+      /* Overlay */
+      .toc-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0,0,0,0.5);
+        z-index: 190;
       }
-
-      .content {
-        padding: 24px;
-      }
-
-      .mobile-menu-btn {
+      .toc-overlay.active {
         display: block;
       }
+    }
 
-      .search-container {
-        display: none;
+    /* Hide mobile TOC elements on desktop */
+    .mobile-toc-toggle { display: none; }
+    .mobile-toc-header { display: none; }
+    .toc-overlay { display: none; }
+
+    @media (max-width: 768px) {
+      :root {
+        --sidebar-width: 280px;
       }
 
-      .endpoint-header {
-        flex-wrap: wrap;
+      .sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+      }
+      .sidebar.open { transform: translateX(0); }
+
+      .guide-sidebar {
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 2px 0 8px rgba(0,0,0,0.1);
+      }
+      .guide-sidebar.open { transform: translateX(0); }
+
+      .main { margin-left: 0; }
+      .content { padding: 24px 16px; }
+
+      .header-nav { display: none; }
+      .header-search { display: none; }
+      .mobile-menu { display: flex !important; }
+
+      .header-logo span { font-size: 14px; }
+
+      /* Mobile tabs */
+      .mobile-tabs {
+        display: flex !important;
+        overflow-x: auto;
+        padding: 12px 16px;
+        gap: 8px;
+        border-bottom: 1px solid var(--border);
+        background: var(--bg);
+        -webkit-overflow-scrolling: touch;
       }
 
-      .endpoint-summary {
-        width: 100%;
-        margin-top: 8px;
+      .mobile-tabs::-webkit-scrollbar { display: none; }
+
+      .mobile-tab {
+        flex-shrink: 0;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background: var(--bg-subtle);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        text-decoration: none;
+        white-space: nowrap;
       }
+
+      .mobile-tab.active {
+        background: var(--text);
+        color: var(--bg);
+        border-color: var(--text);
+      }
+
+      .endpoint { padding: 20px 16px; }
+      .endpoint-header { flex-direction: column; gap: 8px; }
+      .param-item { grid-template-columns: 1fr; gap: 8px; }
     }
 
-    /* Scrollbar */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
+    @media (max-width: 480px) {
+      .header { padding: 0 12px; }
+      .content { padding: 16px 12px; }
+      .endpoint { padding: 16px 12px; }
     }
 
-    ::-webkit-scrollbar-track {
-      background: transparent;
-    }
-
-    ::-webkit-scrollbar-thumb {
-      background: var(--border);
-      border-radius: 4px;
-    }
-
-    ::-webkit-scrollbar-thumb:hover {
-      background: var(--text-muted);
-    }
-
-    /* Animations */
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .endpoint-section {
-      animation: fadeIn 0.3s ease-out;
-    }
-
-    /* Deprecated */
-    .deprecated {
-      opacity: 0.6;
-    }
-
-    .deprecated-badge {
-      font-size: 0.65rem;
-      font-weight: 600;
-      padding: 2px 6px;
-      background: var(--warning);
-      color: white;
-      border-radius: 4px;
-      text-transform: uppercase;
-    }
+    /* Dark mode icons */
+    .icon-sun { display: block; }
+    .icon-moon { display: none; }
+    .dark .icon-sun { display: none; }
+    .dark .icon-moon { display: block; }
   </style>
 </head>
 <body>
-  <!-- Header -->
   <header class="header">
-    <button class="mobile-menu-btn" onclick="toggleSidebar()">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+    <button class="header-btn mobile-menu" onclick="toggleSidebar()" aria-label="Toggle menu" style="display: none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M3 12h18M3 6h18M3 18h18"/>
       </svg>
     </button>
-    <a href="#" class="logo">
-      {{if .Logo}}<img src="{{.Logo}}" alt="Logo">{{end}}
-      {{.Title}}
+
+    <a href="#" class="header-logo">
+      {{if .Logo}}<img src="{{.Logo}}" alt="">{{end}}
+      <span>{{.Title}}</span>
     </a>
-    <div class="search-container">
-      <input type="text" class="search" placeholder="Search endpoints... (Press /)" id="search" onkeyup="filterEndpoints()">
+
+    <nav class="header-nav">
+      <a href="#" class="nav-tab active" data-tab="api-reference" onclick="switchTab(event, 'api-reference')">API Reference</a>
+      {{range .Guides}}
+      <a href="#" class="nav-tab" data-tab="guide-{{.Slug}}" onclick="switchTab(event, 'guide-{{.Slug}}')">{{.Title}}</a>
+      {{end}}
+    </nav>
+
+    <div class="header-search">
+      <div class="search-wrapper">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+        <input type="text" class="search-input" placeholder="Search..." id="search" onkeyup="filterEndpoints()">
+        <span class="search-kbd">/</span>
+      </div>
     </div>
+
     <div class="header-actions">
-      <span class="version-badge">v{{.Version}}</span>
-      <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">
-        <svg class="icon-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <span style="font-size: 12px; color: var(--text-muted); padding: 4px 8px; background: var(--bg-muted); border-radius: 4px;">v{{.Version}}</span>
+      <button class="header-btn" onclick="toggleTheme()" aria-label="Toggle theme">
+        <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
         </svg>
-        <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <svg class="icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
         </svg>
       </button>
     </div>
   </header>
 
-  <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar">
-    {{range .Groups}}
-    <div class="sidebar-group">
-      <div class="sidebar-group-title">{{.Name}}</div>
-      {{range .Endpoints}}
-      <a class="sidebar-item" href="#{{.OperationID}}" onclick="scrollToEndpoint('{{.OperationID}}')">
-        <span class="sidebar-method {{.Method | lower | methodColor}}">{{.Method}}</span>
-        <span>{{.Path}}</span>
-      </a>
-      {{end}}
-    </div>
+  <!-- Mobile Tabs -->
+  <nav class="mobile-tabs" style="display: none;">
+    <a href="#" class="mobile-tab active" data-tab="api-reference" onclick="switchTab(event, 'api-reference')">API Reference</a>
+    {{range .Guides}}
+    <a href="#" class="mobile-tab" data-tab="guide-{{.Slug}}" onclick="switchTab(event, 'guide-{{.Slug}}')">{{.Title}}</a>
     {{end}}
-  </aside>
+  </nav>
 
-  <!-- Main Content -->
-  <main class="main">
-    <div class="content">
-      <!-- Hero -->
-      <section class="hero">
-        <h1>{{.Title}}</h1>
-        {{if .Description}}<p>{{.Description}}</p>{{end}}
-        {{if .Servers}}
-        <div class="servers">
-          {{range .Servers}}
-          <div class="server">
-            <span class="server-url">{{.URL}}</span>
-            {{if .Description}}<span>{{.Description}}</span>{{end}}
-          </div>
-          {{end}}
-        </div>
-        {{end}}
-      </section>
-
-      <!-- Endpoints -->
+  <div class="layout">
+    <!-- API Reference Sidebar -->
+    <aside class="sidebar" id="sidebar">
       {{range .Groups}}
-      <section class="endpoint-section" id="group-{{.Name}}">
-        <h2 class="group-title">{{.Name}}</h2>
-        {{if .Description}}<p class="group-description">{{.Description}}</p>{{end}}
-
-        {{range .Endpoints}}
-        <div class="endpoint{{if .Deprecated}} deprecated{{end}}" id="{{.OperationID}}">
-          <div class="endpoint-header" onclick="toggleEndpoint(this)">
-            <span class="method-badge {{.Method | lower | methodColor}}">{{.Method}}</span>
-            <span class="endpoint-path">{{.Path}}</span>
-            {{if .Deprecated}}<span class="deprecated-badge">Deprecated</span>{{end}}
-            <span class="endpoint-summary">{{.Summary}}</span>
-            <svg class="endpoint-toggle" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M6 9l6 6 6-6"/>
+      <div class="sidebar-section">
+        <div class="sidebar-group">
+          <div class="sidebar-group-header" onclick="toggleGroup(this)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="m6 9 6 6 6-6"/>
             </svg>
+            <span>{{.Name}}</span>
           </div>
-          <div class="endpoint-body">
-            {{if .Description}}
-            <div class="endpoint-description">{{.Description}}</div>
+          <div class="sidebar-items">
+            {{range .Endpoints}}
+            <a class="sidebar-item" href="#{{.OperationID}}">
+              <span class="sidebar-method {{.Method | lower}}">{{.Method}}</span>
+              <span class="sidebar-path">{{.Path}}</span>
+            </a>
             {{end}}
+          </div>
+        </div>
+      </div>
+      {{end}}
 
-            {{if .Parameters}}
-            <h4 class="section-title">Parameters</h4>
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Type</th>
-                  <th>In</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {{range .Parameters}}
-                <tr>
-                  <td>
-                    <span class="param-name">{{.Name}}</span>
-                    {{if .Required}}<span class="param-required">*</span>{{end}}
-                  </td>
-                  <td><span class="param-type">{{if .Schema}}{{.Schema.Type}}{{else}}string{{end}}</span></td>
-                  <td><span class="param-in">{{.In}}</span></td>
-                  <td>{{.Description}}</td>
-                </tr>
-                {{end}}
-              </tbody>
-            </table>
-            {{end}}
+      {{if .Schemas}}
+      <div class="sidebar-section">
+        <div class="sidebar-title">Models</div>
+        {{range $name, $schema := .Schemas}}
+        <a class="sidebar-item" href="#schema-{{$name}}">
+          <span class="sidebar-path">{{$name}}</span>
+        </a>
+        {{end}}
+      </div>
+      {{end}}
+    </aside>
 
-            {{if .RequestBody}}
-            <h4 class="section-title">Request Body{{if .RequestBody.Required}} <span class="param-required">Required</span>{{end}}</h4>
-            {{if .RequestBody.Description}}<p style="color: var(--text-secondary); margin-bottom: 12px;">{{.RequestBody.Description}}</p>{{end}}
-            {{if .RequestBody.Example}}
-            <div class="code-block">
-              <div class="code-header">
-                <span class="code-title">{{.RequestBody.ContentType}}</span>
-                <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-              </div>
-              <div class="code-content">
-                <pre>{{.RequestBody.Example}}</pre>
-              </div>
+    <!-- Guide Sidebar -->
+    {{if .HasGuides}}
+    <aside class="guide-sidebar" id="guide-sidebar">
+      <div class="guide-nav-section">
+        <div class="guide-nav-title">Guides</div>
+        {{range .Guides}}
+        <a href="#" class="guide-nav-item" data-guide="{{.Slug}}" onclick="switchTab(event, 'guide-{{.Slug}}')">{{.Title}}</a>
+        {{end}}
+      </div>
+    </aside>
+    {{end}}
+
+    <main class="main">
+      <div class="content-wrapper">
+        <div class="content">
+          <!-- API Reference Tab -->
+          <div class="tab-panel active" id="tab-api-reference">
+          <!-- Overview -->
+          <section class="section" id="overview">
+            <div class="section-header">
+              <h1 class="section-title">{{.Title}}</h1>
+              {{if .Description}}<p class="section-desc">{{.Description}}</p>{{end}}
             </div>
-            {{end}}
-            {{end}}
 
-            {{if .Responses}}
-            <h4 class="section-title">Responses</h4>
-            <div class="responses">
-              {{range .Responses}}
-              <div class="response">
-                <div class="response-header" onclick="toggleResponse(this)">
-                  <span class="status-code status-{{slice .StatusCode 0 1}}xx">{{.StatusCode}}</span>
-                  <span class="response-desc">{{.Description}}</span>
-                </div>
-                {{if .Example}}
-                <div class="response-body">
-                  <div class="code-block">
-                    <div class="code-header">
-                      <span class="code-title">{{if .ContentType}}{{.ContentType}}{{else}}application/json{{end}}</span>
-                      <button class="copy-btn" onclick="copyCode(this)">Copy</button>
-                    </div>
-                    <div class="code-content">
-                      <pre>{{.Example}}</pre>
-                    </div>
-                  </div>
-                </div>
-                {{end}}
+            {{if .Servers}}
+            <div class="subsection">
+              <div class="subsection-title">Base URL</div>
+              {{range .Servers}}
+              <div style="display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg-subtle); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 8px;">
+                <code style="font-family: var(--font-mono); font-size: 13px; color: var(--text);">{{.URL}}</code>
+                {{if .Description}}<span style="font-size: 12px; color: var(--text-muted);">{{.Description}}</span>{{end}}
               </div>
               {{end}}
             </div>
             {{end}}
+          </section>
 
-            <!-- Code Samples -->
-            <h4 class="section-title">Code Samples</h4>
-            <div class="code-samples">
-              <div class="code-tabs">
-                <button class="code-tab active" onclick="switchTab(this, 'curl')">cURL</button>
-                <button class="code-tab" onclick="switchTab(this, 'go')">Go</button>
-                <button class="code-tab" onclick="switchTab(this, 'js')">JavaScript</button>
-                <button class="code-tab" onclick="switchTab(this, 'python')">Python</button>
+          <!-- Endpoints -->
+          {{range .Groups}}
+          <section class="section" id="group-{{.Name}}">
+            <div class="section-header">
+              <h2 class="section-title">{{.Name}}</h2>
+              {{if .Description}}<p class="section-desc">{{.Description}}</p>{{end}}
+            </div>
+
+            {{range .Endpoints}}
+            <article class="endpoint{{if .Deprecated}} deprecated{{end}}" id="{{.OperationID}}">
+              <div class="endpoint-header">
+                <span class="method-badge {{.Method | lower}}">{{.Method}}</span>
+                <code class="endpoint-path">{{.Path}}</code>
+                {{if .Deprecated}}<span class="deprecated-badge">Deprecated</span>{{end}}
               </div>
-              <div class="code-block">
-                <div class="code-header">
-                  <span class="code-title code-lang-title">cURL</span>
-                  <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+
+              {{if .Summary}}<h3 class="endpoint-title">{{.Summary}}</h3>{{end}}
+              {{if .Description}}<p class="endpoint-desc">{{.Description}}</p>{{end}}
+
+              {{if .Parameters}}
+              <div class="subsection">
+                <div class="subsection-title">Parameters</div>
+                <div class="param-list">
+                  {{range .Parameters}}
+                  <div class="param-item">
+                    <div class="param-name-col">
+                      <span class="param-name">{{.Name}}</span>
+                      <div class="param-meta">
+                        <span class="param-type">{{if .Schema}}{{.Schema.Type}}{{else}}string{{end}}</span>
+                        {{if .Required}}<span class="param-required">required</span>{{end}}
+                        <span class="param-in">{{.In}}</span>
+                      </div>
+                    </div>
+                    <div class="param-desc">{{.Description}}</div>
+                  </div>
+                  {{end}}
                 </div>
-                <div class="code-content">
-                  <pre class="code-sample curl active">curl -X {{.Method}} \
-  '{{$.BaseURL}}{{.Path}}' \
-  -H 'Content-Type: application/json'{{if .RequestBody}} \
-  -d '{{.RequestBody.Example}}'{{end}}</pre>
-                  <pre class="code-sample go">package main
+              </div>
+              {{end}}
+
+              {{if .RequestBody}}
+              <div class="subsection">
+                <div class="subsection-title">Request Body{{if .RequestBody.Required}} <span class="param-required">required</span>{{end}}</div>
+                {{if .RequestBody.Description}}<p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 12px;">{{.RequestBody.Description}}</p>{{end}}
+                {{if .RequestBody.ContentType}}<span class="response-content-type">{{.RequestBody.ContentType}}</span>{{end}}
+                {{if .RequestBody.Schema}}
+                  {{if .RequestBody.Schema.Properties}}
+                  <div class="param-list" style="margin-top: 12px;">
+                    {{range $propName, $prop := .RequestBody.Schema.Properties}}
+                    <div class="param-item">
+                      <div class="param-name-col">
+                        <span class="param-name">{{$propName}}</span>
+                        <span class="param-type">{{if $prop.ResolvedRefSchema}}{{$prop.ResolvedRefSchema.Title}}{{else if $prop.Ref}}{{$prop.Ref}}{{else}}{{$prop.Type}}{{if $prop.Format}} &middot; {{$prop.Format}}{{end}}{{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}} of {{$prop.ResolvedItemSchema.Title}}{{else if and (eq $prop.Type "array") $prop.Items}}{{if $prop.Items.Ref}} of {{$prop.Items.Ref}}{{else if $prop.Items.Title}} of {{$prop.Items.Title}}{{end}}{{end}}{{end}}</span>
+                        {{if $prop.Enum}}
+                        <div class="param-enum">
+                          <span class="enum-label">enum:</span>
+                          {{range $prop.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                        </div>
+                        {{end}}
+                      </div>
+                      <div class="param-desc">{{$prop.Description}}</div>
+                      {{/* Handle nested object references */}}
+                      {{if $prop.ResolvedRefSchema}}
+                      {{if $prop.ResolvedRefSchema.Properties}}
+                      <div class="nested-properties">
+                        {{range $nestedName, $nestedProp := $prop.ResolvedRefSchema.Properties}}
+                        <div class="param-item nested">
+                          <div class="param-name-col">
+                            <span class="param-name">{{$nestedName}}</span>
+                            <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                            {{if $nestedProp.Enum}}
+                            <div class="param-enum">
+                              <span class="enum-label">enum:</span>
+                              {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                            </div>
+                            {{end}}
+                          </div>
+                          <div class="param-desc">{{$nestedProp.Description}}</div>
+                        </div>
+                        {{end}}
+                      </div>
+                      {{end}}
+                      {{end}}
+                      {{/* Handle nested array properties */}}
+                      {{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}}
+                      {{if $prop.ResolvedItemSchema.Properties}}
+                      <div class="nested-properties">
+                        {{range $nestedName, $nestedProp := $prop.ResolvedItemSchema.Properties}}
+                        <div class="param-item nested">
+                          <div class="param-name-col">
+                            <span class="param-name">{{$nestedName}}</span>
+                            <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                            {{if $nestedProp.Enum}}
+                            <div class="param-enum">
+                              <span class="enum-label">enum:</span>
+                              {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                            </div>
+                            {{end}}
+                          </div>
+                          <div class="param-desc">{{$nestedProp.Description}}</div>
+                        </div>
+                        {{end}}
+                      </div>
+                      {{end}}
+                      {{end}}
+                    </div>
+                    {{end}}
+                  </div>
+                  {{else if eq .RequestBody.Schema.Type "array"}}
+                  {{/* Array type request body */}}
+                  <div class="array-type-indicator" style="margin-top: 12px;">
+                    <span class="param-type">array{{if .RequestBody.Schema.Items}} of {{if .RequestBody.Schema.Items.Title}}{{.RequestBody.Schema.Items.Title}}{{else if .RequestBody.Schema.Items.Ref}}{{.RequestBody.Schema.Items.Ref}}{{else}}{{.RequestBody.Schema.Items.Type}}{{end}}{{end}}</span>
+                  </div>
+                  {{if .RequestBody.Schema.ResolvedItemSchema}}
+                  {{if .RequestBody.Schema.ResolvedItemSchema.Properties}}
+                  <div class="param-list">
+                    {{range $propName, $prop := .RequestBody.Schema.ResolvedItemSchema.Properties}}
+                    <div class="param-item">
+                      <div class="param-name-col">
+                        <span class="param-name">{{$propName}}</span>
+                        <span class="param-type">{{if $prop.ResolvedRefSchema}}{{$prop.ResolvedRefSchema.Title}}{{else if $prop.Ref}}{{$prop.Ref}}{{else}}{{$prop.Type}}{{if $prop.Format}} &middot; {{$prop.Format}}{{end}}{{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}} of {{$prop.ResolvedItemSchema.Title}}{{else if and (eq $prop.Type "array") $prop.Items}}{{if $prop.Items.Ref}} of {{$prop.Items.Ref}}{{else if $prop.Items.Title}} of {{$prop.Items.Title}}{{end}}{{end}}{{end}}</span>
+                        {{if $prop.Enum}}
+                        <div class="param-enum">
+                          <span class="enum-label">enum:</span>
+                          {{range $prop.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                        </div>
+                        {{end}}
+                      </div>
+                      <div class="param-desc">{{$prop.Description}}</div>
+                      {{/* Handle nested object references */}}
+                      {{if $prop.ResolvedRefSchema}}
+                      {{if $prop.ResolvedRefSchema.Properties}}
+                      <div class="nested-properties">
+                        {{range $nestedName, $nestedProp := $prop.ResolvedRefSchema.Properties}}
+                        <div class="param-item nested">
+                          <div class="param-name-col">
+                            <span class="param-name">{{$nestedName}}</span>
+                            <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                            {{if $nestedProp.Enum}}
+                            <div class="param-enum">
+                              <span class="enum-label">enum:</span>
+                              {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                            </div>
+                            {{end}}
+                          </div>
+                          <div class="param-desc">{{$nestedProp.Description}}</div>
+                        </div>
+                        {{end}}
+                      </div>
+                      {{end}}
+                      {{end}}
+                      {{/* Handle nested array properties */}}
+                      {{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}}
+                      {{if $prop.ResolvedItemSchema.Properties}}
+                      <div class="nested-properties">
+                        {{range $nestedName, $nestedProp := $prop.ResolvedItemSchema.Properties}}
+                        <div class="param-item nested">
+                          <div class="param-name-col">
+                            <span class="param-name">{{$nestedName}}</span>
+                            <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                            {{if $nestedProp.Enum}}
+                            <div class="param-enum">
+                              <span class="enum-label">enum:</span>
+                              {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                            </div>
+                            {{end}}
+                          </div>
+                          <div class="param-desc">{{$nestedProp.Description}}</div>
+                        </div>
+                        {{end}}
+                      </div>
+                      {{end}}
+                      {{end}}
+                    </div>
+                    {{end}}
+                  </div>
+                  {{end}}
+                  {{end}}
+                  {{end}}
+                {{end}}
+              </div>
+              {{end}}
+
+              {{if .Responses}}
+              <div class="subsection">
+                <div class="subsection-title">Responses</div>
+                <div class="response-list">
+                  {{range .Responses}}
+                  <div class="response-card" data-status="{{.StatusCode}}" onclick="toggleResponse(this)">
+                    <div class="response-header">
+                      <span class="response-code {{if eq (slice .StatusCode 0 1) "2"}}success{{else if eq (slice .StatusCode 0 1) "3"}}redirect{{else if eq (slice .StatusCode 0 1) "4"}}client-error{{else}}server-error{{end}}">{{.StatusCode}}</span>
+                      <span class="response-desc">{{.Description}}</span>
+                      <svg class="response-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m6 9 6 6 6-6"/>
+                      </svg>
+                    </div>
+                    <div class="response-body">
+                      {{if .ContentType}}<span class="response-content-type">{{.ContentType}}</span>{{end}}
+                      {{if hasContent .}}
+                        {{if .Schema}}
+                          {{if .Schema.Properties}}
+                          <div class="param-list">
+                            {{range $propName, $prop := .Schema.Properties}}
+                            <div class="param-item">
+                              <div class="param-name-col">
+                                <span class="param-name">{{$propName}}</span>
+                                <span class="param-type">{{if $prop.ResolvedRefSchema}}{{$prop.ResolvedRefSchema.Title}}{{else if $prop.Ref}}{{$prop.Ref}}{{else}}{{$prop.Type}}{{if $prop.Format}} &middot; {{$prop.Format}}{{end}}{{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}} of {{$prop.ResolvedItemSchema.Title}}{{else if and (eq $prop.Type "array") $prop.Items}}{{if $prop.Items.Ref}} of {{$prop.Items.Ref}}{{else if $prop.Items.Title}} of {{$prop.Items.Title}}{{end}}{{end}}{{end}}</span>
+                                {{if $prop.Enum}}
+                                <div class="param-enum">
+                                  <span class="enum-label">enum:</span>
+                                  {{range $prop.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                                </div>
+                                {{end}}
+                              </div>
+                              <div class="param-desc">{{$prop.Description}}</div>
+                              {{/* Handle nested object references */}}
+                              {{if $prop.ResolvedRefSchema}}
+                              {{if $prop.ResolvedRefSchema.Properties}}
+                              <div class="nested-properties">
+                                {{range $nestedName, $nestedProp := $prop.ResolvedRefSchema.Properties}}
+                                <div class="param-item nested">
+                                  <div class="param-name-col">
+                                    <span class="param-name">{{$nestedName}}</span>
+                                    <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                                    {{if $nestedProp.Enum}}
+                                    <div class="param-enum">
+                                      <span class="enum-label">enum:</span>
+                                      {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                                    </div>
+                                    {{end}}
+                                  </div>
+                                  <div class="param-desc">{{$nestedProp.Description}}</div>
+                                </div>
+                                {{end}}
+                              </div>
+                              {{end}}
+                              {{end}}
+                              {{/* Handle nested array properties */}}
+                              {{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}}
+                              {{if $prop.ResolvedItemSchema.Properties}}
+                              <div class="nested-properties">
+                                {{range $nestedName, $nestedProp := $prop.ResolvedItemSchema.Properties}}
+                                <div class="param-item nested">
+                                  <div class="param-name-col">
+                                    <span class="param-name">{{$nestedName}}</span>
+                                    <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                                    {{if $nestedProp.Enum}}
+                                    <div class="param-enum">
+                                      <span class="enum-label">enum:</span>
+                                      {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                                    </div>
+                                    {{end}}
+                                  </div>
+                                  <div class="param-desc">{{$nestedProp.Description}}</div>
+                                </div>
+                                {{end}}
+                              </div>
+                              {{end}}
+                              {{end}}
+                            </div>
+                            {{end}}
+                          </div>
+                          {{else if eq .Schema.Type "array"}}
+                          {{/* Array type - show the array indicator and item properties */}}
+                          <div class="array-type-indicator">
+                            <span class="param-type">array{{if .Schema.Items}} of {{if .Schema.Items.Title}}{{.Schema.Items.Title}}{{else if .Schema.Items.Ref}}{{.Schema.Items.Ref}}{{else}}{{.Schema.Items.Type}}{{end}}{{end}}</span>
+                          </div>
+                          {{if .Schema.ResolvedItemSchema}}
+                          {{if .Schema.ResolvedItemSchema.Properties}}
+                          <div class="param-list" style="margin-top: 8px;">
+                            {{range $propName, $prop := .Schema.ResolvedItemSchema.Properties}}
+                            <div class="param-item">
+                              <div class="param-name-col">
+                                <span class="param-name">{{$propName}}</span>
+                                <span class="param-type">{{if $prop.ResolvedRefSchema}}{{$prop.ResolvedRefSchema.Title}}{{else if $prop.Ref}}{{$prop.Ref}}{{else}}{{$prop.Type}}{{if $prop.Format}} &middot; {{$prop.Format}}{{end}}{{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}} of {{$prop.ResolvedItemSchema.Title}}{{else if and (eq $prop.Type "array") $prop.Items}}{{if $prop.Items.Ref}} of {{$prop.Items.Ref}}{{else if $prop.Items.Title}} of {{$prop.Items.Title}}{{end}}{{end}}{{end}}</span>
+                                {{if $prop.Enum}}
+                                <div class="param-enum">
+                                  <span class="enum-label">enum:</span>
+                                  {{range $prop.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                                </div>
+                                {{end}}
+                              </div>
+                              <div class="param-desc">{{$prop.Description}}</div>
+                              {{/* Handle nested object references */}}
+                              {{if $prop.ResolvedRefSchema}}
+                              {{if $prop.ResolvedRefSchema.Properties}}
+                              <div class="nested-properties">
+                                {{range $nestedName, $nestedProp := $prop.ResolvedRefSchema.Properties}}
+                                <div class="param-item nested">
+                                  <div class="param-name-col">
+                                    <span class="param-name">{{$nestedName}}</span>
+                                    <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                                    {{if $nestedProp.Enum}}
+                                    <div class="param-enum">
+                                      <span class="enum-label">enum:</span>
+                                      {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                                    </div>
+                                    {{end}}
+                                  </div>
+                                  <div class="param-desc">{{$nestedProp.Description}}</div>
+                                </div>
+                                {{end}}
+                              </div>
+                              {{end}}
+                              {{end}}
+                              {{/* Handle nested array properties */}}
+                              {{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}}
+                              {{if $prop.ResolvedItemSchema.Properties}}
+                              <div class="nested-properties">
+                                {{range $nestedName, $nestedProp := $prop.ResolvedItemSchema.Properties}}
+                                <div class="param-item nested">
+                                  <div class="param-name-col">
+                                    <span class="param-name">{{$nestedName}}</span>
+                                    <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                                    {{if $nestedProp.Enum}}
+                                    <div class="param-enum">
+                                      <span class="enum-label">enum:</span>
+                                      {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                                    </div>
+                                    {{end}}
+                                  </div>
+                                  <div class="param-desc">{{$nestedProp.Description}}</div>
+                                </div>
+                                {{end}}
+                              </div>
+                              {{end}}
+                              {{end}}
+                            </div>
+                            {{end}}
+                          </div>
+                          {{end}}
+                          {{else if .Schema.Items}}
+                          {{if .Schema.Items.Properties}}
+                          <div class="param-list" style="margin-top: 8px;">
+                            {{range $propName, $prop := .Schema.Items.Properties}}
+                            <div class="param-item">
+                              <div class="param-name-col">
+                                <span class="param-name">{{$propName}}</span>
+                                <span class="param-type">{{if $prop.ResolvedRefSchema}}{{$prop.ResolvedRefSchema.Title}}{{else if $prop.Ref}}{{$prop.Ref}}{{else}}{{$prop.Type}}{{if $prop.Format}} &middot; {{$prop.Format}}{{end}}{{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}} of {{$prop.ResolvedItemSchema.Title}}{{else if and (eq $prop.Type "array") $prop.Items}}{{if $prop.Items.Ref}} of {{$prop.Items.Ref}}{{else if $prop.Items.Title}} of {{$prop.Items.Title}}{{end}}{{end}}{{end}}</span>
+                                {{if $prop.Enum}}
+                                <div class="param-enum">
+                                  <span class="enum-label">enum:</span>
+                                  {{range $prop.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                                </div>
+                                {{end}}
+                              </div>
+                              <div class="param-desc">{{$prop.Description}}</div>
+                            </div>
+                            {{end}}
+                          </div>
+                          {{end}}
+                          {{end}}
+                          {{else if .Schema.Type}}
+                          <div class="param-list">
+                            <div class="param-item">
+                              <div class="param-name-col">
+                                <span class="param-type">{{.Schema.Type}}{{if .Schema.Format}} &middot; {{.Schema.Format}}{{end}}</span>
+                              </div>
+                              <div class="param-desc">{{.Schema.Description}}</div>
+                            </div>
+                          </div>
+                          {{end}}
+                        {{end}}
+                      {{else}}
+                        <p class="response-no-content">No response body</p>
+                      {{end}}
+                    </div>
+                  </div>
+                  {{end}}
+                </div>
+              </div>
+              {{end}}
+            </article>
+            {{end}}
+          </section>
+          {{end}}
+
+          <!-- Schemas -->
+          {{if .Schemas}}
+          <section class="section" id="schemas">
+            <div class="section-header">
+              <h2 class="section-title">Models</h2>
+              <p class="section-desc">Data models used in the API.</p>
+            </div>
+
+            {{range $name, $schema := .Schemas}}
+            <div class="schema-card" id="schema-{{$name}}">
+              <div class="schema-header" onclick="toggleSchema(this)">
+                <span class="schema-name">{{$name}}</span>
+                <svg class="schema-toggle" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="m6 9 6 6 6-6"/>
+                </svg>
+              </div>
+              <div class="schema-body">
+                {{if $schema.Description}}<p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">{{$schema.Description}}</p>{{end}}
+                {{if $schema.Properties}}
+                <div class="param-list">
+                  {{range $propName, $prop := $schema.Properties}}
+                  <div class="param-item">
+                    <div class="param-name-col">
+                      <span class="param-name">{{$propName}}</span>
+                      <span class="param-type">{{if $prop.ResolvedRefSchema}}{{$prop.ResolvedRefSchema.Title}}{{else if $prop.Ref}}{{$prop.Ref}}{{else}}{{$prop.Type}}{{if $prop.Format}} &middot; {{$prop.Format}}{{end}}{{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}} of {{$prop.ResolvedItemSchema.Title}}{{else if and (eq $prop.Type "array") $prop.Items}}{{if $prop.Items.Ref}} of {{$prop.Items.Ref}}{{else if $prop.Items.Title}} of {{$prop.Items.Title}}{{end}}{{end}}{{end}}</span>
+                      {{if $prop.Enum}}
+                      <div class="param-enum">
+                        <span class="enum-label">enum:</span>
+                        {{range $prop.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                      </div>
+                      {{end}}
+                    </div>
+                    <div class="param-desc">{{$prop.Description}}</div>
+                    {{/* Handle nested object references */}}
+                    {{if $prop.ResolvedRefSchema}}
+                    {{if $prop.ResolvedRefSchema.Properties}}
+                    <div class="nested-properties">
+                      {{range $nestedName, $nestedProp := $prop.ResolvedRefSchema.Properties}}
+                      <div class="param-item nested">
+                        <div class="param-name-col">
+                          <span class="param-name">{{$nestedName}}</span>
+                          <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                          {{if $nestedProp.Enum}}
+                          <div class="param-enum">
+                            <span class="enum-label">enum:</span>
+                            {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                          </div>
+                          {{end}}
+                        </div>
+                        <div class="param-desc">{{$nestedProp.Description}}</div>
+                      </div>
+                      {{end}}
+                    </div>
+                    {{end}}
+                    {{end}}
+                    {{/* Handle nested array properties */}}
+                    {{if and (eq $prop.Type "array") $prop.ResolvedItemSchema}}
+                    {{if $prop.ResolvedItemSchema.Properties}}
+                    <div class="nested-properties">
+                      {{range $nestedName, $nestedProp := $prop.ResolvedItemSchema.Properties}}
+                      <div class="param-item nested">
+                        <div class="param-name-col">
+                          <span class="param-name">{{$nestedName}}</span>
+                          <span class="param-type">{{if $nestedProp.Ref}}{{$nestedProp.Ref}}{{else}}{{$nestedProp.Type}}{{if $nestedProp.Format}} &middot; {{$nestedProp.Format}}{{end}}{{end}}</span>
+                          {{if $nestedProp.Enum}}
+                          <div class="param-enum">
+                            <span class="enum-label">enum:</span>
+                            {{range $nestedProp.Enum}}<span class="enum-value">{{.}}</span>{{end}}
+                          </div>
+                          {{end}}
+                        </div>
+                        <div class="param-desc">{{$nestedProp.Description}}</div>
+                      </div>
+                      {{end}}
+                    </div>
+                    {{end}}
+                    {{end}}
+                  </div>
+                  {{end}}
+                </div>
+                {{end}}
+              </div>
+            </div>
+            {{end}}
+          </section>
+          {{end}}
+          </div><!-- End API Reference Tab -->
+
+          <!-- Guide Tabs -->
+          {{range .Guides}}
+          <div class="tab-panel" id="tab-guide-{{.Slug}}" data-toc="toc-{{.Slug}}">
+            {{if .Description}}
+            <p class="guide-description">{{.Description}}</p>
+            {{end}}
+            <article class="guide-content">
+              {{.Content}}
+            </article>
+          </div>
+          {{end}}
+        </div>
+
+        <!-- Code Column -->
+        <div class="code-column" id="code-column">
+          <div class="code-column-header">
+            <span class="code-column-title" id="code-endpoint-title">Select an endpoint</span>
+          </div>
+
+          <div class="code-section" id="request-section">
+            <div class="example-label">Request</div>
+            <div class="code-block">
+              <div class="code-header">
+                <div class="code-tabs">
+  {{range .Languages}}
+                  <button class="code-tab{{if .IsDefault}} active{{end}}" onclick="switchLang(this, '{{.ID}}')">{{.Name}}</button>
+                  {{end}}
+                </div>
+                <div class="code-actions">
+                  <button class="code-btn" onclick="copyCode(this)">Copy</button>
+                </div>
+              </div>
+              <div class="code-content">
+                {{range .Languages}}
+                <pre class="code-sample {{.ID}}{{if .IsDefault}} active{{end}}" id="{{.ID}}-sample"><code class="language-{{.PrismLang}}"></code></pre>
+                {{end}}
+              </div>
+            </div>
+          </div>
+
+          <div class="code-section" id="request-body-section" style="display: none;">
+            <div class="example-label">Request Body</div>
+            <div class="code-block">
+              <div class="code-header">
+                <span class="content-type-badge" id="request-content-type">application/json</span>
+                <button class="code-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <div class="code-content">
+                <pre id="request-body-example"><code class="language-json"></code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-section" id="response-section">
+            <div class="example-label">Response</div>
+            <div class="response-selector">
+              <select id="response-code-select" onchange="switchResponse(this.value)">
+                <option value="">Select status code</option>
+              </select>
+            </div>
+            <div class="code-block" id="response-block">
+              <div class="code-header">
+                <span class="response-status" id="response-status">200 OK</span>
+                <button class="code-btn" onclick="copyCode(this)">Copy</button>
+              </div>
+              <div class="code-content">
+                <pre id="response-example"><code class="language-json"></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TOC Columns for Guides -->
+        {{range .Guides}}
+        {{if and .ShowTOC .TOC}}
+        <div class="toc-column" id="toc-{{.Slug}}">
+          <div class="mobile-toc-header">
+            <span class="mobile-toc-header-title">On this page</span>
+            <button class="mobile-toc-close" onclick="closeMobileToc()">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+          <div class="toc-column-title">On this page</div>
+          <ul class="toc-list">
+            {{range .TOC}}
+            <li class="toc-item">
+              <a href="#{{.ID}}" class="toc-link level-{{.Level}}" onclick="closeMobileToc()">{{.Text}}</a>
+            </li>
+            {{end}}
+          </ul>
+        </div>
+        {{end}}
+        {{end}}
+      </div>
+
+      <!-- Mobile TOC Toggle Button -->
+      {{if .HasGuides}}
+      <button class="mobile-toc-toggle" id="mobile-toc-toggle" onclick="toggleMobileToc()" style="display: none;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M4 6h16M4 12h16M4 18h10"/>
+        </svg>
+      </button>
+      <div class="toc-overlay" id="toc-overlay" onclick="closeMobileToc()"></div>
+      {{end}}
+
+      <footer class="footer">
+        <p>Generated with <a href="https://github.com/bitnob/apidocs">apidocs</a></p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-json.min.js"></script>
+  {{range .Languages}}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-{{.PrismLang}}.min.js"></script>
+  {{end}}
+  <script>
+    // Endpoint data for dynamic code examples
+    const endpointData = {
+      {{range .Groups}}{{range .Endpoints}}
+      "{{.OperationID}}": {
+        method: "{{.Method}}",
+        path: "{{.Path}}",
+        summary: "{{.Summary}}",
+        hasBody: {{if .RequestBody}}true{{else}}false{{end}},
+        contentType: "{{if .RequestBody}}{{.RequestBody.ContentType}}{{else}}application/json{{end}}",
+        requestBody: {{if .RequestBody}}{{if .RequestBody.Example}}`{{.RequestBody.Example}}`{{else}}null{{end}}{{else}}null{{end}},
+        responses: {
+          {{range .Responses}}
+          "{{.StatusCode}}": {
+            description: "{{.Description}}",
+            contentType: "{{.ContentType}}",
+            example: {{if .Example}}`{{.Example}}`{{else}}null{{end}}
+          },
+          {{end}}
+        }
+      },
+      {{end}}{{end}}
+    };
+
+    const baseURL = "{{.BaseURL}}";
+    let currentEndpoint = null;
+    let currentResponseCode = null;
+
+    // Tab switching
+    function switchTab(event, tabId) {
+      event.preventDefault();
+
+      // Update nav tabs (desktop)
+      document.querySelectorAll('.nav-tab').forEach(tab => tab.classList.remove('active'));
+      const navTab = document.querySelector(`.nav-tab[data-tab="${tabId}"]`);
+      if (navTab) navTab.classList.add('active');
+
+      // Update mobile tabs
+      document.querySelectorAll('.mobile-tab').forEach(tab => tab.classList.remove('active'));
+      const mobileTab = document.querySelector(`.mobile-tab[data-tab="${tabId}"]`);
+      if (mobileTab) mobileTab.classList.add('active');
+
+      // Update tab panels
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+      document.getElementById('tab-' + tabId).classList.add('active');
+
+      // Get elements
+      const sidebar = document.getElementById('sidebar');
+      const guideSidebar = document.getElementById('guide-sidebar');
+      const codeColumn = document.getElementById('code-column');
+      const main = document.querySelector('.main');
+
+      // Hide all TOC columns
+      document.querySelectorAll('.toc-column').forEach(col => col.classList.remove('active'));
+
+      // Update guide nav items
+      document.querySelectorAll('.guide-nav-item').forEach(item => {
+        item.classList.toggle('active', item.dataset.guide === tabId.replace('guide-', ''));
+      });
+
+      if (tabId === 'api-reference') {
+        // API Reference: show API sidebar, code column
+        sidebar.style.display = '';
+        if (guideSidebar) guideSidebar.classList.remove('active');
+        if (codeColumn) codeColumn.style.display = '';
+        main.style.marginLeft = '';
+        main.style.marginRight = '';
+      } else {
+        // Guide: show guide sidebar, TOC column
+        sidebar.style.display = 'none';
+        if (guideSidebar) guideSidebar.classList.add('active');
+        if (codeColumn) codeColumn.style.display = 'none';
+        main.style.marginLeft = '';
+        main.style.marginRight = '';
+
+        // Show corresponding TOC column
+        const tabPanel = document.getElementById('tab-' + tabId);
+        const tocId = tabPanel?.dataset.toc;
+        if (tocId) {
+          const tocColumn = document.getElementById(tocId);
+          if (tocColumn) tocColumn.classList.add('active');
+        }
+      }
+
+      // Close mobile sidebar and TOC
+      sidebar.classList.remove('open');
+      if (guideSidebar) guideSidebar.classList.remove('open');
+      closeMobileToc();
+
+      // Update mobile TOC button visibility
+      updateMobileTocButton();
+
+      // Scroll to top of content
+      window.scrollTo(0, 0);
+    }
+
+    // Theme
+    function toggleTheme() {
+      document.body.classList.toggle('dark');
+      localStorage.setItem('theme', document.body.classList.contains('dark') ? 'dark' : 'light');
+    }
+
+    if (localStorage.getItem('theme') === 'dark' || (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+      document.body.classList.add('dark');
+    }
+
+    // Sidebar
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      const guideSidebar = document.getElementById('guide-sidebar');
+
+      // Toggle the appropriate sidebar based on which is visible
+      if (guideSidebar && guideSidebar.classList.contains('active')) {
+        guideSidebar.classList.toggle('open');
+      } else {
+        sidebar.classList.toggle('open');
+      }
+    }
+
+    // Mobile TOC functions
+    function toggleMobileToc() {
+      const activeToc = document.querySelector('.toc-column.active');
+      const overlay = document.getElementById('toc-overlay');
+
+      if (activeToc) {
+        activeToc.classList.toggle('mobile-open');
+        overlay.classList.toggle('active');
+        document.body.style.overflow = activeToc.classList.contains('mobile-open') ? 'hidden' : '';
+      }
+    }
+
+    function closeMobileToc() {
+      const activeToc = document.querySelector('.toc-column.mobile-open');
+      const overlay = document.getElementById('toc-overlay');
+
+      if (activeToc) {
+        activeToc.classList.remove('mobile-open');
+      }
+      if (overlay) {
+        overlay.classList.remove('active');
+      }
+      document.body.style.overflow = '';
+    }
+
+    // Show/hide mobile TOC button based on active guide with TOC
+    function updateMobileTocButton() {
+      const mobileTocBtn = document.getElementById('mobile-toc-toggle');
+      const activeToc = document.querySelector('.toc-column.active');
+
+      if (mobileTocBtn) {
+        // Only show on mobile (< 1200px) and when there's an active TOC
+        const isMobile = window.innerWidth < 1200;
+        mobileTocBtn.style.display = (isMobile && activeToc) ? 'flex' : 'none';
+      }
+    }
+
+    // Update mobile TOC button on resize and tab switch
+    window.addEventListener('resize', updateMobileTocButton);
+
+    function toggleGroup(el) {
+      el.parentElement.classList.toggle('collapsed');
+    }
+
+    function toggleSchema(el) {
+      el.parentElement.classList.toggle('open');
+    }
+
+    function toggleResponse(card) {
+      card.classList.toggle('open');
+
+      // Find the parent endpoint
+      const endpoint = card.closest('.endpoint');
+      if (!endpoint) return;
+
+      const endpointId = endpoint.id;
+      const statusCode = card.dataset.status;
+
+      // Update the code column to show this response
+      if (endpointData[endpointId]) {
+        updateCodeColumn(endpointId);
+        selectResponse(statusCode);
+      }
+    }
+
+    // Update code column for endpoint
+    function updateCodeColumn(endpointId) {
+      const ep = endpointData[endpointId];
+      if (!ep) return;
+
+      currentEndpoint = ep;
+
+      // Update title
+      document.getElementById('code-endpoint-title').textContent = `${ep.method} ${ep.path}`;
+
+      // Generate request examples for each configured language
+      const generators = {
+        curl: generateCurl,
+        go: generateGo,
+        javascript: generateJS,
+        python: generatePython,
+        ruby: generateRuby,
+        php: generatePHP,
+        java: generateJava,
+        csharp: generateCSharp,
+        rust: generateRust,
+        swift: generateSwift,
+        kotlin: generateKotlin
+      };
+
+      document.querySelectorAll('.code-sample').forEach(sample => {
+        const langId = sample.id.replace('-sample', '');
+        if (generators[langId]) {
+          sample.querySelector('code').textContent = generators[langId](ep);
+        }
+      });
+
+      // Show/hide request body section
+      const bodySection = document.getElementById('request-body-section');
+      if (ep.hasBody && ep.requestBody) {
+        bodySection.style.display = 'block';
+        document.getElementById('request-content-type').textContent = ep.contentType;
+        document.querySelector('#request-body-example code').textContent = ep.requestBody;
+      } else {
+        bodySection.style.display = 'none';
+      }
+
+      // Populate response dropdown
+      const select = document.getElementById('response-code-select');
+      select.innerHTML = '';
+      const codes = Object.keys(ep.responses).sort();
+      codes.forEach(code => {
+        const opt = document.createElement('option');
+        opt.value = code;
+        opt.textContent = `${code} - ${ep.responses[code].description}`;
+        select.appendChild(opt);
+      });
+
+      // Select first response
+      if (codes.length > 0) {
+        select.value = codes[0];
+        switchResponse(codes[0]);
+      }
+
+      // Re-highlight
+      Prism.highlightAll();
+    }
+
+    function switchResponse(code) {
+      if (!currentEndpoint || !currentEndpoint.responses[code]) return;
+
+      currentResponseCode = code;
+      const resp = currentEndpoint.responses[code];
+
+      // Update status display
+      const statusEl = document.getElementById('response-status');
+      statusEl.textContent = `${code} ${resp.description}`;
+      statusEl.className = 'response-status';
+      if (code.startsWith('2')) statusEl.classList.add('success');
+      else if (code.startsWith('4')) statusEl.classList.add('client-error');
+      else if (code.startsWith('5')) statusEl.classList.add('server-error');
+
+      // Update response body
+      const responseCode = document.querySelector('#response-example code');
+      if (resp.example) {
+        responseCode.textContent = resp.example;
+      } else {
+        responseCode.textContent = '// No response body';
+      }
+
+      Prism.highlightAll();
+    }
+
+    // Code generators
+    function generateCurl(ep) {
+      let curl = `curl -X ${ep.method} \\
+  '${baseURL}${ep.path}' \\
+  -H 'Content-Type: application/json'`;
+
+      if (ep.hasBody && ep.requestBody) {
+        const compactBody = ep.requestBody.replace(/\s+/g, ' ').trim();
+        curl += ` \\
+  -d '${compactBody}'`;
+      }
+
+      return curl;
+    }
+
+    function generateJS(ep) {
+      let js = `const response = await fetch('${baseURL}${ep.path}', {
+  method: '${ep.method}',
+  headers: {
+    'Content-Type': 'application/json'
+  }`;
+
+      if (ep.hasBody && ep.requestBody) {
+        js += `,
+  body: JSON.stringify(${ep.requestBody})`;
+      }
+
+      js += `
+});
+
+const data = await response.json();
+console.log(data);`;
+
+      return js;
+    }
+
+    function generatePython(ep) {
+      const method = ep.method.toLowerCase();
+      let python = `import requests
+
+response = requests.${method}(
+    '${baseURL}${ep.path}',
+    headers={'Content-Type': 'application/json'}`;
+
+      if (ep.hasBody && ep.requestBody) {
+        python += `,
+    json=${ep.requestBody}`;
+      }
+
+      python += `
+)
+
+print(response.json())`;
+
+      return python;
+    }
+
+    function generateGo(ep) {
+      const method = ep.method;
+      let code = `package main
 
 import (
     "bytes"
+    "encoding/json"
     "fmt"
+    "io"
     "net/http"
 )
 
-func main() {
-    url := "{{$.BaseURL}}{{.Path}}"
-    {{if .RequestBody}}body := []byte(`{{.RequestBody.Example}}`)
-    req, _ := http.NewRequest("{{.Method}}", url, bytes.NewBuffer(body)){{else}}req, _ := http.NewRequest("{{.Method}}", url, nil){{end}}
+func main() {`;
+
+      if (ep.hasBody && ep.requestBody) {
+        code += `
+    body := []byte(\`${ep.requestBody}\`)
+    req, err := http.NewRequest("${method}", "${baseURL}${ep.path}", bytes.NewBuffer(body))`;
+      } else {
+        code += `
+    req, err := http.NewRequest("${method}", "${baseURL}${ep.path}", nil)`;
+      }
+
+      code += `
+    if err != nil {
+        panic(err)
+    }
     req.Header.Set("Content-Type", "application/json")
 
     client := &http.Client{}
@@ -895,229 +2453,328 @@ func main() {
         panic(err)
     }
     defer resp.Body.Close()
-    fmt.Println("Status:", resp.Status)
-}</pre>
-                  <pre class="code-sample js">{{if .RequestBody}}const body = {{.RequestBody.Example}};
 
-{{end}}fetch('{{$.BaseURL}}{{.Path}}', {
-  method: '{{.Method}}',
-  headers: {
-    'Content-Type': 'application/json'
-  }{{if .RequestBody}},
-  body: JSON.stringify(body){{end}}
-})
-  .then(response => response.json())
-  .then(data => console.log(data))
-  .catch(error => console.error('Error:', error));</pre>
-                  <pre class="code-sample python">import requests
+    data, _ := io.ReadAll(resp.Body)
+    fmt.Println(string(data))
+}`;
 
-url = "{{$.BaseURL}}{{.Path}}"
-headers = {"Content-Type": "application/json"}
-{{if .RequestBody}}data = {{.RequestBody.Example}}
-
-response = requests.{{.Method | lower}}(url, json=data, headers=headers){{else}}response = requests.{{.Method | lower}}(url, headers=headers){{end}}
-print(response.status_code)
-print(response.json())</pre>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        {{end}}
-      </section>
-      {{end}}
-
-      <!-- Schemas -->
-      {{if .Schemas}}
-      <section class="schema-section" id="schemas">
-        <h2 class="group-title">Schemas</h2>
-        <p class="group-description">Data models used in the API</p>
-
-        {{range $name, $schema := .Schemas}}
-        <div class="schema-card" id="schema-{{$name}}">
-          <div class="schema-header" onclick="toggleSchema(this)">
-            <span class="schema-name">{{$name}}</span>
-            <svg class="endpoint-toggle" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M6 9l6 6 6-6"/>
-            </svg>
-          </div>
-          <div class="schema-body">
-            {{if $schema.Description}}<p style="color: var(--text-secondary); margin-bottom: 16px;">{{$schema.Description}}</p>{{end}}
-            {{if $schema.Properties}}
-            <table class="params-table">
-              <thead>
-                <tr>
-                  <th>Property</th>
-                  <th>Type</th>
-                  <th>Description</th>
-                </tr>
-              </thead>
-              <tbody>
-                {{range $propName, $prop := $schema.Properties}}
-                <tr>
-                  <td>
-                    <span class="param-name">{{$propName}}</span>
-                    {{range $schema.Required}}{{if eq . $propName}}<span class="param-required">*</span>{{end}}{{end}}
-                  </td>
-                  <td><span class="param-type">{{if $prop.Ref}}{{$prop.Ref}}{{else}}{{$prop.Type}}{{if $prop.Format}} ({{$prop.Format}}){{end}}{{end}}</span></td>
-                  <td>{{$prop.Description}}</td>
-                </tr>
-                {{end}}
-              </tbody>
-            </table>
-            {{end}}
-          </div>
-        </div>
-        {{end}}
-      </section>
-      {{end}}
-    </div>
-  </main>
-
-  <script>
-    // Theme toggle
-    function toggleTheme() {
-      document.body.classList.toggle('dark');
-      var isDark = document.body.classList.contains('dark');
-      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+      return code;
     }
 
-    // Load saved theme
-    if (localStorage.getItem('theme') === 'dark' ||
-        (!localStorage.getItem('theme') && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.body.classList.add('dark');
+    function generateRuby(ep) {
+      const method = ep.method.toLowerCase();
+      const methodCapitalized = method.charAt(0).toUpperCase() + method.slice(1);
+      let code = `require 'net/http'
+require 'json'
+require 'uri'
+
+uri = URI('${baseURL}${ep.path}')
+http = Net::HTTP.new(uri.host, uri.port)
+http.use_ssl = uri.scheme == 'https'
+
+request = Net::HTTP::${methodCapitalized}.new(uri)
+request['Content-Type'] = 'application/json'`;
+
+      if (ep.hasBody && ep.requestBody) {
+        code += `
+request.body = ${ep.requestBody}.to_json`;
+      }
+
+      code += `
+
+response = http.request(request)
+puts JSON.parse(response.body)`;
+
+      return code;
     }
 
-    // Toggle sidebar on mobile
-    function toggleSidebar() {
-      document.getElementById('sidebar').classList.toggle('open');
+    function generatePHP(ep) {
+      const method = ep.method;
+      let code = "<?php\n$ch = curl_init();\n\n";
+      code += "curl_setopt($ch, CURLOPT_URL, '" + baseURL + ep.path + "');\n";
+      code += "curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);\n";
+      code += "curl_setopt($ch, CURLOPT_CUSTOMREQUEST, '" + method + "');\n";
+      code += "curl_setopt($ch, CURLOPT_HTTPHEADER, [\n    'Content-Type: application/json'\n]);";
+
+      if (ep.hasBody && ep.requestBody) {
+        const escaped = ep.requestBody.replace(/'/g, "\\'");
+        code += "\ncurl_setopt($ch, CURLOPT_POSTFIELDS, '" + escaped + "');";
+      }
+
+      code += "\n\n$response = curl_exec($ch);\ncurl_close($ch);\n\necho $response;";
+      return code;
     }
 
-    // Toggle endpoint details
-    function toggleEndpoint(header) {
-      header.parentElement.classList.toggle('open');
+    function generateJava(ep) {
+      const method = ep.method;
+      let code = `import java.net.http.*;
+import java.net.URI;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();`;
+
+      if (ep.hasBody && ep.requestBody) {
+        code += `
+        String body = """
+            ${ep.requestBody}
+            """;
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("${baseURL}${ep.path}"))
+            .header("Content-Type", "application/json")
+            .method("${method}", HttpRequest.BodyPublishers.ofString(body))
+            .build();`;
+      } else {
+        code += `
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("${baseURL}${ep.path}"))
+            .header("Content-Type", "application/json")
+            .method("${method}", HttpRequest.BodyPublishers.noBody())
+            .build();`;
+      }
+
+      code += `
+
+        HttpResponse<String> response = client.send(request,
+            HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.body());
+    }
+}`;
+
+      return code;
     }
 
-    // Toggle response details
-    function toggleResponse(header) {
-      header.parentElement.classList.toggle('open');
-    }
+    function generateCSharp(ep) {
+      const method = ep.method;
+      let code = "using System.Net.Http;\nusing System.Text;\n\nvar client = new HttpClient();";
 
-    // Toggle schema details
-    function toggleSchema(header) {
-      header.parentElement.classList.toggle('open');
-    }
-
-    // Scroll to endpoint
-    function scrollToEndpoint(id) {
-      var el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        el.classList.add('open');
-
-        // Close sidebar on mobile
-        document.getElementById('sidebar').classList.remove('open');
-
-        // Update active state
-        document.querySelectorAll('.sidebar-item').forEach(function(item) {
-          item.classList.remove('active');
-        });
-        if (event && event.target) {
-          var sidebarItem = event.target.closest('.sidebar-item');
-          if (sidebarItem) sidebarItem.classList.add('active');
+      if (ep.hasBody && ep.requestBody) {
+        const escaped = ep.requestBody.replace(/"/g, '""');
+        code += '\nvar content = new StringContent(\n    @"' + escaped + '",\n    Encoding.UTF8,\n    "application/json");';
+        if (method === 'POST') {
+          code += '\nvar response = await client.PostAsync("' + baseURL + ep.path + '", content);';
+        } else if (method === 'PUT') {
+          code += '\nvar response = await client.PutAsync("' + baseURL + ep.path + '", content);';
+        } else {
+          code += '\nvar request = new HttpRequestMessage(HttpMethod.' + method.charAt(0) + method.slice(1).toLowerCase() + ', "' + baseURL + ep.path + '") { Content = content };';
+          code += '\nvar response = await client.SendAsync(request);';
+        }
+      } else {
+        if (method === 'GET') {
+          code += '\nvar response = await client.GetAsync("' + baseURL + ep.path + '");';
+        } else if (method === 'DELETE') {
+          code += '\nvar response = await client.DeleteAsync("' + baseURL + ep.path + '");';
+        } else {
+          code += '\nvar request = new HttpRequestMessage(HttpMethod.' + method.charAt(0) + method.slice(1).toLowerCase() + ', "' + baseURL + ep.path + '");';
+          code += '\nvar response = await client.SendAsync(request);';
         }
       }
+
+      code += '\n\nvar result = await response.Content.ReadAsStringAsync();\nConsole.WriteLine(result);';
+      return code;
     }
 
-    // Copy code to clipboard
-    function copyCode(btn) {
-      var pre = btn.closest('.code-block').querySelector('pre.active') || btn.closest('.code-block').querySelector('pre');
-      var code = pre.textContent;
-      navigator.clipboard.writeText(code).then(function() {
-        var originalText = btn.textContent;
-        btn.textContent = 'Copied!';
-        setTimeout(function() { btn.textContent = originalText; }, 2000);
-      });
+    function generateRust(ep) {
+      const method = ep.method.toLowerCase();
+      let code = `use reqwest;
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::Client::new();`;
+
+      if (ep.hasBody && ep.requestBody) {
+        code += `
+    let body = r#"${ep.requestBody}"#;
+    let res = client
+        .${method}("${baseURL}${ep.path}")
+        .header("Content-Type", "application/json")
+        .body(body)
+        .send()
+        .await?;`;
+      } else {
+        code += `
+    let res = client
+        .${method}("${baseURL}${ep.path}")
+        .header("Content-Type", "application/json")
+        .send()
+        .await?;`;
+      }
+
+      code += `
+
+    println!("{}", res.text().await?);
+    Ok(())
+}`;
+
+      return code;
     }
 
-    // Switch code sample tabs
-    function switchTab(btn, lang) {
-      var container = btn.closest('.code-samples');
+    function generateSwift(ep) {
+      const method = ep.method;
+      let code = `import Foundation
 
-      // Update tab buttons
-      container.querySelectorAll('.code-tab').forEach(function(tab) {
-        tab.classList.remove('active');
-      });
+let url = URL(string: "${baseURL}${ep.path}")!
+var request = URLRequest(url: url)
+request.httpMethod = "${method}"
+request.setValue("application/json", forHTTPHeaderField: "Content-Type")`;
+
+      if (ep.hasBody && ep.requestBody) {
+        code += `
+request.httpBody = """
+${ep.requestBody}
+""".data(using: .utf8)`;
+      }
+
+      code += `
+
+let task = URLSession.shared.dataTask(with: request) { data, response, error in
+    if let data = data {
+        print(String(data: data, encoding: .utf8)!)
+    }
+}
+task.resume()`;
+
+      return code;
+    }
+
+    function generateKotlin(ep) {
+      const method = ep.method.toLowerCase();
+      const methodUpper = method.toUpperCase();
+      let code = `import java.net.http.*
+import java.net.URI
+
+fun main() {
+    val client = HttpClient.newHttpClient()`;
+
+      if (ep.hasBody && ep.requestBody) {
+        code += `
+    val body = """
+        ${ep.requestBody}
+    """.trimIndent()
+    val request = HttpRequest.newBuilder()
+        .uri(URI.create("${baseURL}${ep.path}"))
+        .header("Content-Type", "application/json")
+        .method("${methodUpper}", HttpRequest.BodyPublishers.ofString(body))
+        .build()`;
+      } else {
+        code += `
+    val request = HttpRequest.newBuilder()
+        .uri(URI.create("${baseURL}${ep.path}"))
+        .header("Content-Type", "application/json")
+        .${method}()
+        .build()`;
+      }
+
+      code += `
+
+    val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+    println(response.body())
+}`;
+
+      return code;
+    }
+
+    // Code tabs
+    function switchLang(btn, lang) {
+      const block = btn.closest('.code-block');
+      block.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
       btn.classList.add('active');
-
-      // Update code samples visibility
-      container.querySelectorAll('.code-sample').forEach(function(sample) {
-        sample.classList.remove('active');
-      });
-      container.querySelector('.code-sample.' + lang).classList.add('active');
-
-      // Update code title
-      var titles = {curl: 'cURL', go: 'Go', js: 'JavaScript', python: 'Python'};
-      container.querySelector('.code-lang-title').textContent = titles[lang] || lang;
+      block.querySelectorAll('.code-sample').forEach(s => s.classList.remove('active'));
+      block.querySelector('.code-sample.' + lang).classList.add('active');
     }
 
-    // Filter endpoints
+    // Copy
+    function copyCode(btn) {
+      const pre = btn.closest('.code-block').querySelector('pre.active') || btn.closest('.code-block').querySelector('pre');
+      const code = pre.querySelector('code') || pre;
+      navigator.clipboard.writeText(code.textContent).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = orig, 1500);
+      });
+    }
+
+    // Search
     function filterEndpoints() {
-      var query = document.getElementById('search').value.toLowerCase();
-      var endpoints = document.querySelectorAll('.endpoint');
-      var sidebarItems = document.querySelectorAll('.sidebar-item');
-
-      endpoints.forEach(function(ep) {
-        var path = ep.querySelector('.endpoint-path').textContent.toLowerCase();
-        var summary = ep.querySelector('.endpoint-summary').textContent.toLowerCase();
-        var match = path.indexOf(query) !== -1 || summary.indexOf(query) !== -1;
-        ep.style.display = match ? 'block' : 'none';
+      const q = document.getElementById('search').value.toLowerCase();
+      document.querySelectorAll('.endpoint').forEach(ep => {
+        const text = ep.textContent.toLowerCase();
+        ep.style.display = text.includes(q) ? '' : 'none';
       });
-
-      sidebarItems.forEach(function(item) {
-        var text = item.textContent.toLowerCase();
-        item.style.display = text.indexOf(query) !== -1 ? 'flex' : 'none';
-      });
-
-      // Show/hide empty groups
-      document.querySelectorAll('.sidebar-group').forEach(function(group) {
-        var visibleItems = group.querySelectorAll('.sidebar-item[style*="flex"], .sidebar-item:not([style])');
-        group.style.display = visibleItems.length > 0 ? 'block' : 'none';
+      document.querySelectorAll('.sidebar-item').forEach(item => {
+        const text = item.textContent.toLowerCase();
+        item.style.display = text.includes(q) ? '' : 'none';
       });
     }
 
-    // Keyboard shortcuts
-    document.addEventListener('keydown', function(e) {
-      // Focus search with /
+    // Keyboard
+    document.addEventListener('keydown', e => {
       if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
         e.preventDefault();
         document.getElementById('search').focus();
       }
-      // Escape to blur search
-      if (e.key === 'Escape') {
-        document.getElementById('search').blur();
-      }
+      if (e.key === 'Escape') document.getElementById('search').blur();
     });
 
-    // Mark active endpoint on scroll
-    var observer = new IntersectionObserver(function(entries) {
-      entries.forEach(function(entry) {
+    // Scroll spy - also updates code column
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
         if (entry.isIntersecting) {
-          var id = entry.target.id;
-          document.querySelectorAll('.sidebar-item').forEach(function(item) {
-            var isActive = item.getAttribute('href') === '#' + id;
-            if (isActive) {
-              item.classList.add('active');
-            } else {
-              item.classList.remove('active');
-            }
+          const id = entry.target.id;
+          document.querySelectorAll('.sidebar-item').forEach(item => {
+            item.classList.toggle('active', item.getAttribute('href') === '#' + id);
           });
+          // Update code column if it's an endpoint
+          if (endpointData[id]) {
+            updateCodeColumn(id);
+          }
         }
       });
     }, { rootMargin: '-20% 0px -70% 0px' });
 
-    document.querySelectorAll('.endpoint').forEach(function(ep) {
-      observer.observe(ep);
+    document.querySelectorAll('.endpoint, .schema-card').forEach(el => observer.observe(el));
+
+    // Guide TOC scroll spy
+    const guideTocObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          // Update TOC active state for all TOC columns
+          document.querySelectorAll('.toc-link').forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+          });
+          // Also update guide nav TOC items
+          document.querySelectorAll('.guide-nav-toc-item').forEach(link => {
+            link.classList.toggle('active', link.getAttribute('href') === '#' + id);
+          });
+        }
+      });
+    }, { rootMargin: '-20% 0px -60% 0px' });
+
+    // Observe headings in guides
+    document.querySelectorAll('.guide-content h1[id], .guide-content h2[id], .guide-content h3[id]').forEach(el => {
+      guideTocObserver.observe(el);
+    });
+
+    // Mobile menu visibility and tabs
+    function updateMobileUI() {
+      const isMobile = window.innerWidth <= 768;
+      const mobileMenu = document.querySelector('.mobile-menu');
+      const mobileTabs = document.querySelector('.mobile-tabs');
+
+      if (mobileMenu) mobileMenu.style.display = isMobile ? 'flex' : 'none';
+      if (mobileTabs) mobileTabs.style.display = isMobile ? 'flex' : 'none';
+    }
+
+    updateMobileUI();
+    window.addEventListener('resize', updateMobileUI);
+
+    // Initialize first endpoint
+    document.addEventListener('DOMContentLoaded', () => {
+      const firstEndpoint = document.querySelector('.endpoint');
+      if (firstEndpoint) {
+        updateCodeColumn(firstEndpoint.id);
+      }
     });
   </script>
 </body>

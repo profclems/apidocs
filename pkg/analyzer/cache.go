@@ -8,13 +8,14 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"sync/atomic"
 )
 
 // Cache provides incremental analysis through file hashing
 type Cache struct {
 	dir    string
-	hits   int
-	misses int
+	hits   atomic.Int64
+	misses atomic.Int64
 }
 
 // CacheEntry represents cached analysis results
@@ -26,7 +27,10 @@ type CacheEntry struct {
 
 // NewCache creates a new cache
 func NewCache(dir string) *Cache {
-	os.MkdirAll(dir, 0755)
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		// Log the error but continue - cache will just miss
+		// In a real application, you might want to log this
+	}
 	return &Cache{dir: dir}
 }
 
@@ -34,30 +38,30 @@ func NewCache(dir string) *Cache {
 func (c *Cache) Get(pkgPath string, files []string) (*CacheEntry, bool) {
 	hash := c.hashFiles(files)
 	if hash == "" {
-		c.misses++
+		c.misses.Add(1)
 		return nil, false
 	}
 
 	cacheFile := c.cacheFile(pkgPath)
 	f, err := os.Open(cacheFile)
 	if err != nil {
-		c.misses++
+		c.misses.Add(1)
 		return nil, false
 	}
 	defer f.Close()
 
 	var entry CacheEntry
 	if err := gob.NewDecoder(f).Decode(&entry); err != nil {
-		c.misses++
+		c.misses.Add(1)
 		return nil, false
 	}
 
 	if entry.Hash != hash {
-		c.misses++
+		c.misses.Add(1)
 		return nil, false
 	}
 
-	c.hits++
+	c.hits.Add(1)
 	return &entry, true
 }
 
@@ -72,7 +76,9 @@ func (c *Cache) Set(pkgPath string, files []string, entry CacheEntry) error {
 	cacheFile := c.cacheFile(pkgPath)
 
 	// Ensure directory exists
-	os.MkdirAll(filepath.Dir(cacheFile), 0755)
+	if err := os.MkdirAll(filepath.Dir(cacheFile), 0755); err != nil {
+		return err
+	}
 
 	f, err := os.Create(cacheFile)
 	if err != nil {
@@ -131,5 +137,5 @@ func (c *Cache) hashFiles(files []string) string {
 
 // Stats returns cache statistics
 func (c *Cache) Stats() (hits, misses int) {
-	return c.hits, c.misses
+	return int(c.hits.Load()), int(c.misses.Load())
 }

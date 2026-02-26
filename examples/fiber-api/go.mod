@@ -1,4 +1,4 @@
-module github.com/bitnob/gospec/examples/fiber-api
+module github.com/bitnob/apidocs/examples/fiber-api
 
 go 1.23
 

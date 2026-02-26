@@ -27,7 +27,7 @@ func TestConvertFiberPath(t *testing.T) {
 	}
 }
 
-func TestMethodFromSelector(t *testing.T) {
+func TestFiberMethodFromSelector(t *testing.T) {
 	tests := []struct {
 		input string
 		want  string
@@ -45,9 +45,9 @@ func TestMethodFromSelector(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
-			got := methodFromSelector(tt.input)
+			got := fiberMethodFromSelector(tt.input)
 			if got != tt.want {
-				t.Errorf("methodFromSelector(%q) = %q, want %q", tt.input, got, tt.want)
+				t.Errorf("fiberMethodFromSelector(%q) = %q, want %q", tt.input, got, tt.want)
 			}
 		})
 	}

@@ -1,4 +1,4 @@
-module github.com/bitnob/gospec/examples/gin-api
+module github.com/bitnob/apidocs/examples/gin-api
 
 go 1.23
 

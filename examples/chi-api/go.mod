@@ -1,4 +1,4 @@
-module github.com/bitnob/gospec/examples/chi-api
+module github.com/bitnob/apidocs/examples/chi-api
 
 go 1.23
 

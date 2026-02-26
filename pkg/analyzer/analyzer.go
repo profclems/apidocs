@@ -4,13 +4,15 @@ import (
 	"context"
 	"fmt"
 	"go/ast"
+	"go/constant"
 	"go/token"
 	"go/types"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
-	"github.com/bitnob/gospec/pkg/comments"
+	"github.com/bitnob/apidocs/pkg/comments"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -88,7 +90,7 @@ func New(opts AnalyzerOptions) *Analyzer {
 	if opts.UseCache {
 		cacheDir := opts.CacheDir
 		if cacheDir == "" {
-			cacheDir = filepath.Join(opts.Dir, ".gospec-cache")
+			cacheDir = filepath.Join(opts.Dir, ".apidocs-cache")
 		}
 		a.cache = NewCache(cacheDir)
 	}
@@ -135,8 +137,7 @@ func (a *Analyzer) Analyze(ctx context.Context) (*AnalysisResult, error) {
 	}
 
 	if a.cache != nil {
-		result.Stats.CacheHits = a.cache.hits
-		result.Stats.CacheMisses = a.cache.misses
+		result.Stats.CacheHits, result.Stats.CacheMisses = a.cache.Stats()
 	}
 
 	return result, nil
@@ -742,6 +743,17 @@ func (a *Analyzer) namedTypeToSchema(t *types.Named, pkg *packages.Package, sche
 		}
 	}
 
+	// For basic type aliases (string, int, etc.), check for const enum values
+	if basic, ok := underlying.(*types.Basic); ok {
+		schema := a.basicTypeToSchema(basic)
+		enumValues := a.extractConstEnumValues(t, pkg)
+		if len(enumValues) > 0 {
+			schema.Enum = enumValues
+			schema.Title = typeName
+		}
+		return schema
+	}
+
 	// For other types, just convert the underlying type
 	return a.typeToSchema(underlying, pkg, schemas, seen)
 }
@@ -784,6 +796,166 @@ func (a *Analyzer) isStdlibPackage(pkgPath string) bool {
 		}
 	}
 	return true
+}
+
+// extractConstEnumValues finds all const values declared with the given named type
+// This supports the idiomatic Go pattern:
+//
+//	type Status string
+//	const (
+//	    StatusPending   Status = "pending"
+//	    StatusActive    Status = "active"
+//	    StatusCompleted Status = "completed"
+//	)
+func (a *Analyzer) extractConstEnumValues(t *types.Named, pkg *packages.Package) []any {
+	if pkg == nil || pkg.Syntax == nil {
+		return nil
+	}
+
+	typeName := t.Obj().Name()
+	var values []any
+
+	// Scan all files in the package for const declarations
+	for _, file := range pkg.Syntax {
+		for _, decl := range file.Decls {
+			genDecl, ok := decl.(*ast.GenDecl)
+			if !ok || genDecl.Tok != token.CONST {
+				continue
+			}
+
+			// Process each const spec in the block
+			for _, spec := range genDecl.Specs {
+				valueSpec, ok := spec.(*ast.ValueSpec)
+				if !ok {
+					continue
+				}
+
+				// Check if this const has an explicit type matching our target type
+				if valueSpec.Type != nil {
+					if ident, ok := valueSpec.Type.(*ast.Ident); ok && ident.Name == typeName {
+						// Extract values for each name in this spec
+						for i, name := range valueSpec.Names {
+							if name.Name == "_" {
+								continue // Skip blank identifiers
+							}
+							if i < len(valueSpec.Values) {
+								if val := a.extractConstValue(valueSpec.Values[i], pkg); val != nil {
+									values = append(values, val)
+								}
+							}
+						}
+					}
+				} else if pkg.TypesInfo != nil {
+					// No explicit type - check if the const's type matches via type info
+					for i, name := range valueSpec.Names {
+						if name.Name == "_" {
+							continue
+						}
+						if obj := pkg.TypesInfo.Defs[name]; obj != nil {
+							if constObj, ok := obj.(*types.Const); ok {
+								if named, ok := constObj.Type().(*types.Named); ok {
+									if named.Obj().Name() == typeName {
+										if i < len(valueSpec.Values) {
+											if val := a.extractConstValue(valueSpec.Values[i], pkg); val != nil {
+												values = append(values, val)
+											}
+										} else {
+											// iota-style: get value from type info
+											if val := a.extractConstValueFromConst(constObj); val != nil {
+												values = append(values, val)
+											}
+										}
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return values
+}
+
+// extractConstValue extracts the value from a const expression
+func (a *Analyzer) extractConstValue(expr ast.Expr, pkg *packages.Package) any {
+	switch v := expr.(type) {
+	case *ast.BasicLit:
+		// String literal: "pending"
+		if v.Kind == token.STRING {
+			// Remove quotes
+			s := v.Value
+			if len(s) >= 2 {
+				if s[0] == '"' && s[len(s)-1] == '"' {
+					return s[1 : len(s)-1]
+				}
+				if s[0] == '`' && s[len(s)-1] == '`' {
+					return s[1 : len(s)-1]
+				}
+			}
+			return s
+		}
+		// Integer literal
+		if v.Kind == token.INT {
+			var i int64
+			fmt.Sscanf(v.Value, "%d", &i)
+			return i
+		}
+		// Float literal
+		if v.Kind == token.FLOAT {
+			var f float64
+			fmt.Sscanf(v.Value, "%f", &f)
+			return f
+		}
+	case *ast.Ident:
+		// Could be iota or another const - use type info
+		if pkg.TypesInfo != nil {
+			if obj := pkg.TypesInfo.Uses[v]; obj != nil {
+				if constObj, ok := obj.(*types.Const); ok {
+					return a.extractConstValueFromConst(constObj)
+				}
+			}
+		}
+	case *ast.BinaryExpr:
+		// For iota expressions, get evaluated value from type info
+		if pkg.TypesInfo != nil {
+			if tv, ok := pkg.TypesInfo.Types[expr]; ok && tv.Value != nil {
+				return a.constValueToAny(tv.Value)
+			}
+		}
+	}
+	return nil
+}
+
+// extractConstValueFromConst gets the const value from type info
+func (a *Analyzer) extractConstValueFromConst(c *types.Const) any {
+	if c.Val() == nil {
+		return nil
+	}
+	return a.constValueToAny(c.Val())
+}
+
+// constValueToAny converts a constant.Value to any
+func (a *Analyzer) constValueToAny(v constant.Value) any {
+	switch v.Kind() {
+	case constant.String:
+		return constant.StringVal(v)
+	case constant.Int:
+		if i, ok := constant.Int64Val(v); ok {
+			return i
+		}
+		return v.String()
+	case constant.Float:
+		if f, ok := constant.Float64Val(v); ok {
+			return f
+		}
+		return v.String()
+	case constant.Bool:
+		return constant.BoolVal(v)
+	default:
+		return v.String()
+	}
 }
 
 // structTypeToSchema converts a struct type to schema
@@ -994,12 +1166,5 @@ func applyFieldTags(schema *Schema, tag string) {
 
 // parseInt parses an integer from string
 func parseInt(s string) (int, error) {
-	var n int
-	for _, c := range s {
-		if c < '0' || c > '9' {
-			return n, nil
-		}
-		n = n*10 + int(c-'0')
-	}
-	return n, nil
+	return strconv.Atoi(s)
 }

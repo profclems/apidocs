@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"github.com/bitnob/gospec/pkg/spec"
+	"github.com/bitnob/apidocs/pkg/spec"
 )
 
 // PostmanCollection represents a Postman Collection v2.1

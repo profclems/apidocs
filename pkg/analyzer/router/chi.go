@@ -5,7 +5,7 @@ import (
 	"go/token"
 	"strings"
 
-	"github.com/bitnob/gospec/pkg/analyzer"
+	"github.com/bitnob/apidocs/pkg/analyzer"
 	"golang.org/x/tools/go/packages"
 )
 
@@ -116,7 +116,7 @@ func (d *ChiDetector) extractRouteGroupWithTracking(pkg *packages.Package, fset 
 	}
 
 	// Combine with parent prefix
-	fullPrefix := joinPaths(prefix, groupPrefix)
+	fullPrefix := joinChiPaths(prefix, groupPrefix)
 
 	// Get the function literal
 	funcLit, ok := funcArg.(*ast.FuncLit)
@@ -183,7 +183,7 @@ func (d *ChiDetector) extractEndpoint(pkg *packages.Package, fset *token.FileSet
 	routePath = convertChiPath(routePath)
 
 	// Combine with prefix
-	fullPath := joinPaths(prefix, routePath)
+	fullPath := joinChiPaths(prefix, routePath)
 
 	pos := fset.Position(call.Pos())
 
@@ -279,8 +279,8 @@ func chiMethodFromSelector(name string) string {
 	}
 }
 
-// joinPaths joins path segments preserving the leading slash
-func joinPaths(base, elem string) string {
+// joinChiPaths joins path segments preserving the leading slash
+func joinChiPaths(base, elem string) string {
 	// Handle empty base
 	if base == "" || base == "/" {
 		if elem == "" || elem == "/" {
